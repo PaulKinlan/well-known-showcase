@@ -1,16 +1,16 @@
 /**
- * Cloudflare Workers entrypoint for well-known-showcase.
+ * Cloudflare Workers entrypoint for well-known.page.
  *
  * Uses generated Env types from `wrangler types` (worker-configuration.d.ts):
- *   - env.ASSETS      — Workers Static Assets binding serving ./public
- *   - env.ACCOUNT_KV  — Workers KV namespace for the /.well-known/change-password demo
+ *   - env.ASSETS      Workers Static Assets binding serving ./public
+ *   - env.ACCOUNT_KV  Workers KV namespace for the /.well-known/change-password demo
  */
 
 import { createWorkersKvStore } from "../lib/account.ts";
 import { handleRequest } from "../lib/app.ts";
 import { createDemoKeys, type DemoKeys } from "../lib/keys.ts";
 
-// Isolate-scoped Ed25519 demo keypair, lazily created inside fetch() because
+// Isolate-scoped Ed25519 keypair, created lazily inside fetch() because
 // Cloudflare Workers disallows Web Crypto random generation in global scope.
 let isolateKeys: DemoKeys | null = null;
 

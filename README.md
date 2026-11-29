@@ -1,101 +1,68 @@
-# /.well-known/ Showcase
+# well-known.page
 
-An archive of **RFC 8615 `/.well-known/` URIs** — what each specification defines, the threat it
-addresses, and how it works — served live on **Cloudflare Workers**. Point `curl` at any served
-endpoint and you get the real response directly from the host.
+A field guide to **RFC 8615 `/.well-known/` URIs**, with live HTTP endpoints and a domain inspector running on **Cloudflare Workers**.
 
 Live at **https://well-known.page**
 
-## Overview
+## What is here
 
-- **63 deep-dive explainer pages** (`/specs/<slug>`) covering core web standards (`security.txt`,
-  `webfinger`, `openid-configuration`, `jwks.json`, `acme-challenge`, `mta-sts.txt`,
-  `apple-app-site-association`, `assetlinks.json`, `gpc.json`, `change-password`) alongside newer
-  and emerging specifications (`tdmrep.json`, `agent-card.json`, `webauthn`,
-  `oauth-protected-resource`, `sbom`, `api-catalog`, `did-configuration.json`, `scitt-keys`).
-- **101 IANA-registered URIs + 16 de-facto URIs** catalogued (`/registry/<suffix>`), snapshotted
-  from the IANA Well-Known URIs registry on 2026-08-05 — including retired entries
-  (`related-website-set.json`, `privacy-sandbox-attestations.json`, `tpcd`) and widely deployed
-  non-IANA paths (`jwks.json`, `oidc-registration`, `apple-app-site-association`,
-  `autoconfig`/`autodiscover`, `dns-query`, `openpgpkey`, `lnurlp`, `wac`, `aarc`).
-- **62 live HTTP handlers** served under `/.well-known/`, each classified under one of three
-  honesty labels:
+- **93 deep-dive spec guides** (`/specs/<slug>`) covering core web standards (`security.txt`, `webfinger`, `openid-configuration`, `jwks.json`, `acme-challenge`, `mta-sts.txt`, `apple-app-site-association`, `assetlinks.json`, `change-password`, `gpc.json`), browser and passkey specs (`webauthn`, `passkey-endpoints`, `web-identity`, `traffic-advice`, `appspecific/com.chrome.devtools.json`), privacy and identity specs (`openid-credential-issuer`, `jwt-vc-issuer`, `ssf-configuration`, `authzen-configuration`, `oauth-client`, `private-token-issuer-directory`, `ohttp-gateway`, `atproto-did`), and AI/agent standards (`http-message-signatures-directory`, `agent-skills/index.json`, `search`, `ucp`, `mcp/server-card.json`, `agent-card.json`, `tdmrep.json`, `oauth-protected-resource`).
+- **107 IANA-registered URIs + 30 de-facto URIs** (`/registry/<suffix>`), synced against the official IANA Well-Known URIs XML registry (`2026-10-26`). Run `npm run check:iana` to detect upstream drift.
+- **92 served `/.well-known/` handlers** plus root `/llms.txt`, grouped under three labels:
 
 | Label | Spec Count | Meaning |
 | --- | --- | --- |
-| **live** | 15 | Spec-accurate responses: `security.txt`, Ed25519 `jwks.json`, `did.json`, signed `did-configuration.json` JWT, WebFinger, NodeInfo, DoH DNS relay (`dns-query`), GPC/TDMRep/DNT declarations, WebAuthn origins, SPDX SBOM, Linkset `api-catalog`, `host-meta` (+ `.json`), and `hosting-provider`. |
-| **demo** | 44 | Format-valid responses with accurate media types and illustrative values, clearly labelled in-band (for example, the LNURL callback returns an explicit `"no Lightning node attached"` error). |
-| **reference** | 4 | Documented only — serving them would require real backing infrastructure or live auth flows (`est`, `hoba`, `oslc`, `open-resource-discovery`). |
+| **Live** | 20 | Real metadata for `well-known.page`: `security.txt`, `jwks.json`, `did.json`, signed `did-configuration.json`, RFC 9421 self-signed `http-message-signatures-directory`, `agent-skills/index.json` + `SKILL.md` (live SHA-256 digest), `search` (`GET` and `QUERY`), `traffic-advice`, `time`, `webfinger`, `nodeinfo`, `host-meta` (+ `.json`), `webauthn`, `gpc.json`, `dnt`, `tdmrep.json`, SPDX `sbom`, `api-catalog`, `hosting-provider`, and `dns-query` DoH relay. |
+| **Example** | 69 | Spec-valid responses with accurate `Content-Type` headers and placeholder values where no backing infrastructure (CA, mail server, Lightning node, wallet, IdP) runs here. |
+| **Reference** | 4 | Documented without a handler (`est`, `hoba`, `oslc`, `open-resource-discovery`). |
 
-**The honesty rule:** nothing is faked as a real service. Where a standard requires real
-infrastructure (a CA, mail server, Lightning node, Matrix homeserver, or Solid pod), the response
-states so in-band and the explainer documents it in its **Honesty notes** section.
+- **Live Domain Inspector** (`/inspect?domain=<hostname>`, JSON via `&format=json`): probes 20 high-signal `/.well-known/` paths over HTTPS with `redirect: "manual"`, flagging forbidden redirects, wrong MIME types (`traffic-advice`, `webfinger`, `http-message-signatures-directory`), missing CORS, SPA HTML soft-404 catch-alls, and trailing newlines on `atproto-did`.
 
-## The One-Key Ed25519 Demo
+## One Ed25519 Key Across Five Endpoints
 
-Each Cloudflare Workers isolate lazily generates a single Web Crypto **Ed25519** keypair on first
-request (the private key never leaves the isolate). That one key powers three interoperable
-endpoints whose hostnames adapt dynamically to the incoming request origin:
+Each Cloudflare Workers isolate lazily generates a single Web Crypto **Ed25519** keypair on first request (the private key stays inside the isolate). That keypair backs five interoperable cryptographic endpoints whose hostnames adapt to the incoming request origin:
 
-- `/.well-known/jwks.json` — public JWK Set (RFC 7517, `kty: "OKP"`, `crv: "Ed25519"`)
-- `/.well-known/did.json` — `did:web:<host>` DID document (`JsonWebKey2020`)
-- `/.well-known/did-configuration.json` — signed EdDSA JWT domain-linkage credential (DIF Well-Known
-  DID Configuration), cryptographically verifiable against the public JWK from the other two
-  endpoints
+- `/.well-known/jwks.json`: RFC 7517 public JWK Set (`kty: "OKP"`, `crv: "Ed25519"`)
+- `/.well-known/did.json`: `did:web:<host>` DID document (`JsonWebKey2020`, `jws-2020/v1` context)
+- `/.well-known/did-configuration.json`: signed EdDSA `DomainLinkageCredential` JWT
+- `/.well-known/http-message-signatures-directory`: Web Bot Auth directory (`application/http-message-signatures-directory+json`) with live RFC 9421 `Signature-Input` and `Signature` headers
+- `/.well-known/openid-federation`: signed EdDSA Entity Statement JWT (`application/entity-statement+jwt`)
 
-## Key Routes
-
-| Route | Description |
-| --- | --- |
-| `GET /` | Main archive grouped by category, plus the full IANA and de-facto tables |
-| `GET /specs` | Flat explorer index of all 63 deep-dive specs |
-| `GET /specs/<slug>` | Deep-dive explainer (what it is, threat model, mechanics, honesty notes, in-process live demo panel) |
-| `GET /registry/<suffix>` | Auto-generated reference page for any of the 101 IANA or 16 de-facto suffixes |
-| `GET /.well-known/<suffix>` | Live or format-demo endpoint (62 registered handlers, longest-prefix dispatch, `Cache-Control: no-store`, CORS enabled) |
-| `GET / POST /account/password` | End-to-end `/.well-known/change-password` demo backed by Workers KV (`ACCOUNT_KV`) with salted SHA-256 hashing |
-| `GET /nodeinfo/2.1`, `/sbom.json`, `/funding.json`, `/demo/*` | Supporting resources linked by live well-known endpoints |
-| `GET /public/styles.css` | Light/dark stylesheet served through Workers Static Assets (`ASSETS`) |
-
-Try it against the live deployment:
+## Quick `curl` Examples
 
 ```sh
 curl -i https://well-known.page/.well-known/security.txt
-curl -s https://well-known.page/.well-known/jwks.json
-curl -s https://well-known.page/.well-known/hosting-provider
+curl -i https://well-known.page/.well-known/http-message-signatures-directory
+curl -s "https://well-known.page/.well-known/search?q=passkey"
+curl -s -X QUERY -H "Accept: text/markdown" -d "oauth" https://well-known.page/.well-known/search
 curl -s "https://well-known.page/.well-known/webfinger?resource=acct:demo@well-known.page"
+curl -s "https://well-known.page/inspect?domain=well-known.page&format=json"
 ```
 
 ## Architecture
 
-Zero third-party runtime dependencies — pure TypeScript on Web Platform APIs (`fetch`, `Request`,
-`Response`, `URL`, Web Crypto `SubtleCrypto`) running on **Cloudflare Workers**.
-
-- **Workers Static Assets (`ASSETS`)** serves `./public` (including `public/styles.css`) via the
-  Worker binding with cache and security headers.
-- **Workers KV (`ACCOUNT_KV`)** persists the salted SHA-256 password hash for the
-  `/.well-known/change-password` demo (`/account/password`), with an in-memory `AccountStore` helper
-  available for isolated unit testing.
-- **In-process demo panels:** explainer pages render their live preview by dispatching a synthetic
-  `Request` directly through `serveWellKnown()` / `serveSupporting()`, guaranteeing the displayed
-  status, media type, and body match external `curl` requests without an extra network round-trip.
-- **Observability:** Workers Logs and Traces are enabled in `wrangler.jsonc`.
+Zero third-party runtime dependencies. Pure TypeScript on Web Platform APIs (`fetch`, `Request`, `Response`, `URL`, `SubtleCrypto`) running on Cloudflare Workers.
 
 ```text
-src/worker.ts        — Cloudflare Workers entrypoint (ASSETS, ACCOUNT_KV, lazy isolate Ed25519 keys)
-lib/app.ts           — Web Standard router (/, /specs/*, /registry/*, /.well-known/*, /account/password)
-lib/endpoints.ts     — 62 /.well-known/ endpoint handlers with longest-match dispatch
-lib/registry.ts      — 63 deep-dive specifications (what, threat, how, honesty notes)
-lib/iana.ts          — 101 IANA Well-Known URI entries + 16 de-facto entries (fetched 2026-08-05)
-lib/enrich.ts        — Extended registry summaries and real-world deployment examples
-lib/html.ts          — Server-rendered HTML and in-process demo panel renderer
-lib/account.ts       — Salted SHA-256 change-password demo backed by Workers KV
-lib/keys.ts          — Isolate-scoped Ed25519 keypair generation and EdDSA JWT signing
-lib/supporting.ts    — Supporting JSON/text endpoints (/nodeinfo/2.1, /sbom.json, /funding.json, /demo/*)
-public/styles.css    — Single light/dark stylesheet served via Workers Static Assets
-tests/worker.test.ts — Vitest + @cloudflare/vitest-pool-workers suite running inside workerd
+src/worker.ts            Cloudflare Workers entrypoint (ASSETS, ACCOUNT_KV, isolate Ed25519 keys)
+lib/app.ts               Web Standard router (/, /specs/*, /inspect, /registry/*, /.well-known/*, /account/password)
+lib/endpoints.ts         92 /.well-known/ handlers with longest-prefix dispatch
+lib/inspect.ts           SSRF-hardened live domain inspector (20 probes, redirect/MIME/CORS checks)
+lib/registry.ts          Category definitions and composed deep-dive registry (93 specs)
+lib/specs/*.ts           Spec data split by category (security, identity, platform, email-privacy, discovery, agents-deprecated)
+lib/iana.ts              107 IANA entries (2026-10-26) + 30 de-facto entries
+lib/enrich.ts            Additional registry explanations and real-world deployment links
+lib/html.ts              Server-rendered HTML and in-process response panel dispatcher
+lib/account.ts           Salted SHA-256 change-password demo backed by Workers KV
+lib/keys.ts              Isolate-scoped Ed25519 keypair, RFC 7638 thumbprint, and JWT/raw signing
+lib/supporting.ts        /llms.txt, /nodeinfo/2.1, /sbom.json, /funding.json, /demo/*
+public/styles.css        Light/dark stylesheet served via Workers Static Assets
+public/app.js            Copy buttons and client-side search/filter (progressive enhancement)
+scripts/check-iana.mjs   Drift checker comparing lib/iana.ts against live IANA XML
+tests/worker.test.ts     Vitest + @cloudflare/vitest-pool-workers suite running in workerd
 ```
 
-## Local Development, Testing, and Deployment
+## Development, Testing, and Deployment
 
 Requires Node.js 22+.
 
@@ -104,21 +71,12 @@ npm install
 npm run dev          # run locally in Wrangler (workerd + local KV + Static Assets)
 npm run types        # regenerate worker-configuration.d.ts from wrangler.jsonc
 npm run typecheck    # TypeScript check for Worker source and test suite
-npm test             # run the full Vitest workerd suite (endpoints, specs, JWT crypto, KV flow)
+npm test             # run Vitest suite inside workerd
 npm run gate         # typecheck + full test suite
-```
-
-### Deploy to Cloudflare Workers
-
-Configuration lives in [`wrangler.jsonc`](wrangler.jsonc) (`ASSETS` static assets binding for
-`./public` and `ACCOUNT_KV` Workers KV namespace):
-
-```sh
-npm run types
-npm run gate
-npm run deploy
+npm run check:iana   # diff lib/iana.ts against the live IANA XML registry
+npm run deploy       # deploy to Cloudflare Workers
 ```
 
 ## License
 
-Apache-2.0. © 2026 Paul Kinlan.
+Apache-2.0. Copyright 2026 Paul Kinlan.

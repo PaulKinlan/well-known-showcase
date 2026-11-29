@@ -4,8 +4,8 @@
  * One fictional account whose password is stored as a salted SHA-256 hash in
  * Cloudflare Workers KV (`ACCOUNT_KV`), or an in-memory `AccountStore` in
  * tests. The demo exists so the change-password flow can be exercised end to
- * end. It is not a real account: no identity, no sessions, nothing sensitive —
- * the initial password is printed on the page so visitors can run the flow.
+ * end. It is a standalone test account; the initial password is printed on the
+ * page so visitors can run the flow.
  */
 
 export const INITIAL_PASSWORD = "demo-pass";
@@ -147,7 +147,7 @@ export async function changePassword(
     return {
       ok: false,
       error:
-        "New passwords must be at least 8 characters — that's the only rule this demo enforces.",
+        "New passwords must be at least 8 characters.",
     };
   }
   if (next !== confirm) {

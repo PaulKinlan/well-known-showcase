@@ -1,6 +1,6 @@
 {
   "name": "well-known-showcase",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,8 @@
     "types": "wrangler types",
     "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json --noEmit",
     "test": "vitest run",
-    "gate": "npm run typecheck && npm run test"
+    "gate": "npm run typecheck && npm run test",
+    "check:iana": "node scripts/check-iana.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.47",

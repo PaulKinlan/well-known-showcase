@@ -1,65 +1,43 @@
-# CLAUDE.md — well-known-showcase operator manual
+# CLAUDE.md
 
-This is a Cloudflare Workers server that is simultaneously:
+Operator guide for `well-known-showcase` (live at `https://well-known.page`).
 
-1. an **archive** of every known RFC 8615 `/.well-known/` URI, and
-2. a **live host** that actually serves most of those endpoints.
+## Project layout
 
-## Project shape
+| Path | Role |
+| --- | --- |
+| `src/worker.ts` | Cloudflare Workers entrypoint (`wrangler.jsonc`). Wires `ASSETS`, `ACCOUNT_KV`, and lazy isolate Ed25519 keys into `lib/app.ts`. |
+| `lib/app.ts` | Router for `/`, `/specs/*`, `/inspect`, `/registry/*`, `/.well-known/*`, `/account/password`, `/public/*`, and supporting files (`/llms.txt`, `/sbom.json`, `/nodeinfo/2.1`, `/demo/*`). |
+| `lib/endpoints.ts` | 92 `/.well-known/*` handlers keyed by suffix (longest-prefix dispatch). |
+| `lib/inspect.ts` | SSRF-hardened live domain inspector (`GET /inspect?domain=...`, optional `&format=json`). |
+| `lib/registry.ts` + `lib/specs/*.ts` | 93 deep-dive specs with `fetchedBy`, `expectedContentType`, `redirectsAllowed`, `what`, `why`, `how`, `gotchas`, `caveats`, `related`, and optional `interactive` forms. |
+| `lib/iana.ts` | 107 IANA Well-Known URI entries (synced `2026-10-26`) + 30 de-facto entries. |
+| `lib/enrich.ts` | Explanations for non-deep-dive IANA entries plus curated live deployment links (`WILD`). |
+| `lib/html.ts` | Server-rendered HTML templates and in-process response panels. |
+| `lib/keys.ts` | Isolate-scoped Ed25519 keypair, RFC 7638 thumbprint, JWT signer, and raw byte signer (for RFC 9421). |
+| `lib/account.ts` | Salted SHA-256 demo account backed by Cloudflare Workers KV (`ACCOUNT_KV`). |
+| `public/styles.css` + `public/app.js` | Light/dark stylesheet and small progressive enhancement script (copy buttons + filtering). |
+| `scripts/check-iana.mjs` | Checks `lib/iana.ts` against the live IANA XML registry (`npm run check:iana`). |
+| `tests/worker.test.ts` | Vitest + `@cloudflare/vitest-pool-workers` suite running inside `workerd`. |
 
-| Path                   | Role                                                                                                                                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/worker.ts`        | Cloudflare Workers entrypoint (`wrangler.jsonc`). Wires `ASSETS` static assets, `ACCOUNT_KV` Workers KV, and lazy isolate-scoped Ed25519 keys into `lib/app.ts`.                                                                       |
-| `lib/app.ts`           | Web Standard router for `/`, `/specs/*`, `/registry/*`, `/.well-known/*`, `/account/password`, `/public/*`, and supporting resources.                                                                                                  |
-| `lib/registry.ts`      | The 63 deep-dive specs. Each has: slug, uri(s), standard + URL, registrar + IANA status, category, summary, what, threat, how (bullets), notes (honesty), demoKind (`live`/`demo`/`reference`), demoPath/demoFetch for the demo panel. |
-| `lib/iana.ts`          | The full IANA Well-Known URIs registry (101 entries + 16 de-facto, fetched 2026-08-05) + de-facto URIs. One row per suffix: standard, status, controller, date, one-line summary, optional deepDive slug.                              |
-| `lib/endpoints.ts`     | 62 handlers registered in `ENDPOINTS`, keyed by the IANA suffix (longest-match dispatch, so `matrix/client` wins over `matrix`). `serveWellKnown()` dispatches.                                                                        |
-| `lib/account.ts`       | Demo account for `/.well-known/change-password`, storing salted SHA-256 hashes in Cloudflare Workers KV (`ACCOUNT_KV`) via `AccountStore`.                                                                                             |
-| `lib/html.ts`          | Server-rendered HTML. The demo panel on each explainer page **dispatches the real endpoint in-process** through the real routing layer (no network self-fetch) and pretty-prints it.                                                   |
-| `lib/keys.ts`          | One Ed25519 keypair per isolate; `signJwt()` for the did-configuration JWT.                                                                                                                                                            |
-| `public/styles.css`    | Single stylesheet, light + dark, warm off-white + indigo (served via Workers Static Assets).                                                                                                                                           |
-| `tests/worker.test.ts` | Comprehensive Vitest + `@cloudflare/vitest-pool-workers` suite inside `workerd` covering all 62 endpoints, 63 spec pages, Ed25519 JWT verification, static assets, and Workers KV account flow.                                        |
+## Endpoint modes
 
-## The three labels (non-negotiable)
+Keep exactly three modes (`DemoKind`):
 
-- **live** — spec-accurate for real. Currently: security.txt, jwks.json, did.json,
-  did-configuration.json, gpc.json, webfinger, nodeinfo, dnt, tdmrep.json, webauthn, sbom,
-  api-catalog, host-meta(+.json), hosting-provider, dns-query (real relay to Cloudflare's public
-  resolver).
-- **demo** — format-valid, illustrative values, labelled. When the endpoint implies infrastructure
-  that doesn't exist, it says so in-band (e.g. LNURL callback →
-  `{"status":"ERROR","reason":"no Lightning node attached"}`).
-- **reference** — documented only (EST, HOBA, OSLC, openid-federation, uma2-configuration,
-  gnap-as-rs, idp-proxy, csvm, void, resourcesync, scitt-keys, open-resource-discovery, webweaver,
-  dnt-policy.txt, privacy-sandbox-attestations, related-website-set.json…).
+- **`live`** (20 specs): real data describing `well-known.page`.
+- **`demo`** (69 specs): spec-valid responses with accurate `Content-Type` headers and placeholder values where no external service runs here.
+- **`reference`** (4 specs): documented only (`est`, `hoba`, `oslc`, `open-resource-discovery`).
 
-Never add a fourth label. Never move an endpoint from demo to live without real infrastructure
-behind it.
+## Editorial rules
 
-## Operational notes
+- Write plain, direct developer prose.
+- Lead with what fetches the file and what fails in production (MIME types, redirect rules, subdomains, trailing newlines).
+- Avoid em-dashes and LLM filler phrases.
 
-- **Key rotation**: restarting the deploy rotates the keypair; JWKS `kid` is stable
-  (`well-known-showcase-demo-1`) but `x` changes. Any consumer verifying the did-configuration JWT
-  must re-fetch the JWKS — the JWT is only valid for the key that signed it, which is exactly the
-  point of the format.
-- **dns-query** relays to `https://cloudflare-dns.com/dns-query`. If upstream changes or the relay
-  is abused, gate it behind an allowlist or drop it (it's one handler).
-- **Demo panels dispatch in-process** through the real routing layer (`serveWellKnown`/
-  `serveSupporting` with a synthetic Request). Dispatching in-process exercises the exact same
-  handler path without an extra network self-fetch or edge loop. Keep `cache-control: no-store` on
-  endpoints for direct client queries.
-- **The IANA registry drifts.** When entries are added/deprecated, update `lib/iana.ts` and
-  re-record the fetch date in the file header and in `README.md`.
+## Commands
 
-## Tasks
-
-- `npm run dev` — local Cloudflare Workers dev via Wrangler
-- `npm run types` — regenerate `worker-configuration.d.ts` from `wrangler.jsonc`
-- `npm run gate` — `tsc --noEmit` + full Vitest Workers test suite (run before every commit)
-- `npm run deploy` — deploy to Cloudflare Workers (`well-known-showcase`)
-
-## Deploy
-
-Deploys to Cloudflare Workers via `wrangler deploy` (`wrangler.jsonc`, Worker `well-known-showcase`,
-KV namespace `well-known-showcase-kv` bound as `ACCOUNT_KV`, static assets `./public` bound as
-`ASSETS`).
+- `npm run dev`: local Cloudflare Workers dev via Wrangler
+- `npm run types`: regenerate `worker-configuration.d.ts` from `wrangler.jsonc`
+- `npm run gate`: `tsc --noEmit` + full Vitest `workerd` test suite
+- `npm run check:iana`: check for new or updated IANA Well-Known URIs
+- `npm run deploy`: deploy to Cloudflare Workers (`well-known-showcase`)

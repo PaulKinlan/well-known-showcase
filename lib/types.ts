@@ -1,12 +1,5 @@
 /**
- * Core data model for the well-known-showcase archive.
- *
- * A "Spec" is a deep-dive entry: full explainer (what / threat / how it works)
- * plus, optionally, a live endpoint handler that this server actually serves
- * under /.well-known/...
- *
- * Every entry carries an honesty label so visitors can tell a real,
- * spec-accurate response from an illustrative demo.
+ * Core data model for well-known.page.
  */
 
 export type Category =
@@ -22,45 +15,66 @@ export type Category =
 
 export type DemoKind = "live" | "demo" | "reference";
 
+export interface DemoInteractive {
+  /** How the user input maps into the well-known request */
+  kind: "webfinger" | "acme" | "search" | "dns" | "nostr" | "appspecific";
+  label: string;
+  placeholder: string;
+  defaultValue: string;
+  presets?: Array<{ label: string; value: string }>;
+}
+
 export interface Spec {
   /** URL slug for /specs/<slug> */
   slug: string;
-  /** Human-readable name of the spec / URI */
+  /** Display name of the spec or URI */
   name: string;
-  /** The well-known URI(s) this spec defines, e.g. "/.well-known/security.txt" */
+  /** Well-known URI(s) this spec defines, e.g. "/.well-known/security.txt" */
   uri: string | string[];
-  /** Short human label for the governing standard, e.g. "RFC 9116" */
+  /** Short label for the governing standard, e.g. "RFC 9116" */
   standard: string;
   /** URL of the primary specification document */
   standardUrl: string;
-  /** Which tier the URI belongs to */
+  /** Registry tier */
   registrar: "iana" | "w3c" | "ietf" | "community" | "defacto";
-  /** IANA registry status when IANA-registered: permanent | provisional | deprecated | obsoleted */
+  /** IANA status when IANA-registered: permanent | provisional | deprecated | obsoleted */
   ianaStatus?: string;
   /** Category for index grouping */
   category: Category;
   /** One-line description used in indexes and meta tags */
   summary: string;
-  /** Longer "what is it" paragraph */
+  /** Client software that fetches this URI and when */
+  fetchedBy: string;
+  /** Expected media type in production deployments */
+  expectedContentType?: string;
+  /** Whether HTTP redirects are allowed by clients */
+  redirectsAllowed?: "yes" | "no" | "avoid";
+  /** What the file contains and does */
   what: string;
-  /** The problem / threat the spec addresses */
-  threat: string;
-  /** How it works — bullet points */
+  /** Why this path exists and what fails or gets guessed without it */
+  why: string;
+  /** How clients and servers interact with it */
   how: string[];
-  /** Optional "gotchas / honesty" notes shown on the page */
-  notes?: string[];
-  /** Honesty label: live = real spec-accurate response; demo = format-valid illustrative; reference = not served */
+  /** Practical implementation pitfalls (MIME types, subdomains, redirects, parsers) */
+  gotchas?: string[];
+  /** Short factual notes about what well-known.page serves at this path */
+  caveats?: string[];
+  /** Related spec slugs to cross-link */
+  related?: string[];
+  /** Endpoint mode: live = real data for this host; demo = valid sample; reference = not served */
   demoKind: DemoKind;
-  /** Label shown for the demo, defaults from demoKind */
+  /** Short label shown in the response panel header */
   demoLabel?: string;
-  /** The request path used by the explainer page's live panel (defaults to uri when string) */
+  /** Request path dispatched by the spec page panel (defaults to uri when string) */
   demoPath?: string;
-  /** Extra path/query/body for the demo panel fetch */
+  /** Optional method/headers/body for non-GET endpoints */
   demoFetch?: { method?: string; body?: string; headers?: Record<string, string> };
+  /** Optional interactive query/parameter form on the spec page */
+  interactive?: DemoInteractive;
 }
 
 export interface RegistryEntry {
-  /** IANA URI suffix, e.g. "security.txt" */
+  /** IANA or de-facto URI suffix, e.g. "security.txt" */
   suffix: string;
   /** Full well-known path */
   uri: string;
@@ -68,14 +82,14 @@ export interface RegistryEntry {
   standard: string;
   /** Specification URL */
   url: string;
-  /** IANA status */
+  /** IANA status or "de-facto" */
   status: string;
-  /** Change controller / organization */
+  /** Change controller or organization */
   org: string;
-  /** Registration date (YYYY-MM-DD) */
+  /** Registration date (YYYY-MM-DD) or "-" */
   registered: string;
-  /** One-line honest description */
+  /** Short factual description */
   summary: string;
-  /** Optional deep-dive link (slug) */
+  /** Optional deep-dive slug under /specs/<slug> */
   deepDive?: string;
 }

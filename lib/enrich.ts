@@ -1,110 +1,120 @@
 /**
- * Human explanations and curated "in the wild" examples for registry entries
- * that don't have their own deep-dive explainer page.
+ * Plain-English explanations and real-world deployment examples for IANA and
+ * de-facto registry entries.
  *
- * `EXPLAIN` fills the gap where the IANA registry's own description is a bare
- * phrase (e.g. "Reputation query template."). `WILD` lists real deployments
- * verified to serve the URI (checked 2026-08-05 via HTTP HEAD/GET); where no
- * live endpoint could be verified, the entry links to the governing spec or
- * registry instead of inventing an example.
+ * Keys in `WILD` match the first path segment after `/.well-known/` (for
+ * example `gpc.json`, `tdmrep.json`, `security.txt`, `matrix`).
  */
 
 export const EXPLAIN: Record<string, string> = {
   amphtml:
-    "AMP caches (Google's, Cloudflare's, and others) ping this URL to tell the cache that a page changed and the cached copy should be refreshed.",
+    "AMP caches (Google, Cloudflare, and others) check this URL during update-cache pings to invalidate cached AMP copies when an origin page changes.",
   appspecific:
-    "A proposed reverse-DNS namespace: any application can publish /.well-known/appspecific/com.example.app.json files without colliding with other apps' names.",
+    "Reverse-DNS namespace under /.well-known/appspecific/ so applications can publish config files like com.chrome.devtools.json without colliding with other apps.",
   ashrae:
-    "BACnet is the building-automation protocol; this URI is the well-known entry point for BACnet/Web services in smart buildings.",
+    "Entry point for BACnet/WS building-automation services defined by ASHRAE.",
+  bluejetty:
+    "Service discovery metadata registered by PopUp Space Systems LLC for BlueJetty AI services.",
   "broadband-labels":
-    "US ISPs must publish a standardized 'broadband label' (price, speed, latency, data caps) as a machine-readable disclosure at this path.",
+    "Machine-readable ISP consumer disclosure labels (price, download/upload speeds, latency, data caps) formatted for FCC broadband nutrition label tooling.",
   brski:
-    "BRSKI (Bootstrapping Remote Secure Key Infrastructure) lets a brand-new device discover its registrar over HTTPS and be enrolled with a certificate — no pre-shared secret needed.",
+    "Bootstrapping Remote Secure Key Infrastructure (RFC 8995). Lets a new device discover a registrar over HTTPS and enroll for a client certificate without a pre-shared secret.",
+  cdmi:
+    "SNIA Cloud Data Management Interface (CDMI) capability discovery endpoint.",
   cmp:
-    "The Certificate Management Protocol (CMP) endpoints a certificate authority offers for automated certificate lifecycle management (RFC 9482/9811).",
+    "Certificate Management Protocol (RFC 9482 / RFC 9811) endpoints exposed by a CA for automated certificate enrollment and renewal.",
   coap:
-    "The discovery resource for CoAP (Constrained Application Protocol) services running over TCP/TLS rather than plain UDP.",
+    "Discovery resource for CoAP (Constrained Application Protocol) services running over TCP or TLS rather than UDP.",
   "coap-eap":
-    "Extends CoAP with EAP-based authentication; this URI is where the EAP-capable endpoints are announced for IoT devices.",
+    "Endpoints for EAP-based authentication over CoAP (RFC 9820), used to onboard constrained IoT devices.",
   core:
-    "The CoRE Link Format discovery endpoint: CoAP devices answer GET /.well-known/core with a list of the resources they host (RFC 6690).",
+    "CoRE Link Format discovery endpoint (RFC 6690). CoAP and IoT devices answer GET /.well-known/core with an application/link-format list of hosted resources.",
   "csaf-aggregator":
-    "CSAF (Common Security Advisory Framework) aggregators mirror vendors' advisories; this file announces which CSRF advisories an aggregator carries.",
+    "Metadata published by CSAF (Common Security Advisory Framework) aggregators listing which vendor CSAF advisory feeds they mirror.",
   csipaus:
-    "The Common Smart Inverter Profile (Australia, SA TS 5573:2025) — the well-known endpoint where a solar/battery inverter exposes its capabilities to the grid operator.",
+    "Common Smart Inverter Profile for Australia (SA TS 5573:2025). Solar and battery inverters expose grid-control capabilities at this path.",
+  "cyclic-trigger":
+    "Standardized HTTP endpoint for periodic cron-style service triggers registered by the SmartStandards Community.",
   dots:
-    "DDoS Open Threat Signaling (DOTS) — this is where a DOTS gateway publishes the signal channel used to request mitigation during an attack.",
+    "DDoS Open Threat Signaling (RFC 9132). A DOTS gateway publishes its signal channel configuration here so clients can request DDoS mitigation.",
   "easy-proxy":
-    "ByteDance's G3 easy-proxy discovery: announces the proxy endpoint for a domain using that service.",
+    "ByteDance G3 easy-proxy discovery endpoint announcing proxy configuration for a domain.",
   ecips:
-    "ECIP is the Ethereum-class improvement proposal process; this URI serves the resource describing an ECIP.",
+    "Ethereum Classic Improvement Proposal (ECIP) URI resource metadata.",
   edhoc:
-    "EDHOC (Ephemeral Diffie-Hellman Over COSE) is a lightweight key-exchange for constrained devices; this URI points at the EDHOC endpoint.",
+    "Ephemeral Diffie-Hellman Over COSE (RFC 9528). Lightweight authenticated key exchange endpoint for constrained devices.",
   "enterprise-network-security":
-    "ETSI TS 103 523-5: how smart appliances enroll for network security in the enterprise — the well-known enrollment endpoint.",
+    "ETSI TS 103 523-5 network-security enrollment endpoint for enterprise smart appliances.",
   "enterprise-transport-security":
-    "ETSI TS 103 523-3: transport-security enrollment for smart appliances, complementing the network-security enrollment.",
+    "ETSI TS 103 523-3 transport-security enrollment endpoint for enterprise smart appliances.",
   genid:
-    "An RDF service that mints blank-node identifiers on demand (RFC 6920-adjacent); GET this URI to obtain a fresh identifier.",
+    "RDF 1.1 service that mints skolemized IRIs to replace RDF blank nodes.",
   gs1resolver:
-    "GS1 Digital Link — the discovery file a GS1 resolver publishes so applications can find the service that resolves GS1 identifiers (barcodes, QR codes).",
+    "GS1 Digital Link resolver description file so barcode and QR scanners can discover how to resolve GTINs and other GS1 identifiers.",
   "http-opportunistic":
-    "Historic (RFC 8164, retired 2021): advertised support for opportunistic HTTP/2 encryption over cleartext ports. Kept in the registry for historical reference.",
+    "Historic (RFC 8164, retired 2021). Advertised opportunistic HTTP/2 encryption over cleartext origins.",
   "ic-domains":
-    "Internet Computer canisters with custom domains declare the mapping here so the Internet Computer gateway knows which canister owns the domain.",
+    "Internet Computer custom-domain mapping file telling IC boundary nodes which canister serves a custom domain.",
   knx:
-    "KNX is the building-automation bus standard; this URI is the discovery endpoint for KNX cloud services.",
+    "Discovery endpoint for KNX building-automation cloud services.",
   "looking-glass":
-    "The Looking Glass protocol (RFC 8522) — network operators publish route/peering diagnostics through a looking-glass service found at this URI.",
+    "RFC 8522 Looking Glass metadata. Network operators advertise BGP and peering diagnostic endpoints here.",
   masque:
-    "MASQUE (RFC 9298/9484) proxies HTTP/3 and UDP over HTTP — this URI publishes the proxy configuration.",
+    "RFC 9298 / RFC 9484 MASQUE proxy configuration for tunneling UDP and IP over HTTP/3.",
   mud:
-    "Manufacturer Usage Description (RFC 8520, obsoleted 2021): let a network learn from the manufacturer exactly what access an IoT device should be allowed.",
+    "Manufacturer Usage Description (RFC 8520, obsoleted 2021). Let networks fetch manufacturer-defined access rules for IoT devices.",
   "nfv-oauth-server-configuration":
-    "ETSI NFV security: the OAuth authorization-server configuration for Network Functions Virtualization management.",
+    "ETSI NFV-SEC 022 OAuth authorization server metadata for Network Functions Virtualization management.",
   ni:
-    "RFC 6920 Named Information URIs — a resolver that dereferences ni:// names to their content is found at this path.",
+    "RFC 6920 Named Information (ni://) URI resolver path mapping content hashes to retrievable HTTP resources.",
   "ohttp-gateway":
-    "Oblivious HTTP (RFC 9540): the gateway that relays encrypted, unlinkable HTTP requests is announced at this URI.",
+    "Oblivious HTTP (RFC 9540 / RFC 9458). Publishes a gateway's binary HPKE key configuration (application/ohttp-keys) so relays can forward encrypted requests without exposing client IPs.",
   "ojobpub.json":
-    "Open Job Publication: a machine-readable job-posting manifest (letsemploy.org convention) at /.well-known/ojobpub.json.",
+    "Open Job Publication manifest (letsemploy.org) exposing structured job listings at /.well-known/ojobpub.json.",
   openbindings:
-    "OpenBindings specification discovery — a convention for announcing the OpenBindings document for an origin.",
+    "Discovery file for OpenBindings interface definitions on an origin.",
   openorg:
-    "Open data publishing metadata: where an origin announces its open datasets and publishing formats.",
+    "Open Organizational Data publishing metadata describing an institution's public datasets.",
   "private-token-issuer-directory":
-    "RFC 9578: the directory of Private Access Token issuers (privacy-preserving attestation, used by the Privacy Pass ecosystem).",
+    "RFC 9578 Privacy Pass / Private Access Token issuer directory (application/private-token-issuer-directory) publishing token signing keys and request URIs.",
   "probing.txt":
-    "RFC 9511: the message format for active network probing — this URI serves the probe-format definition.",
+    "RFC 9511 Attribution of Internet Probes. Plain-text contact and description file hosted by network scanners so defenders can tell who is probing their infrastructure.",
   pvd:
-    "RFC 8801 Provisioning Domains: how a network tells clients about its provisioning information over HTTPS.",
+    "RFC 8801 Provisioning Domains. Exposes additional IPv6 network provisioning metadata over HTTPS.",
   rd:
-    "RFC 9176 'Reliable and Available Wireless' (RAW): the endpoint announcing a RAW-capable wireless network service.",
+    "RFC 9176 CoRE Resource Directory. Entry point for constrained IoT nodes to register and discover resources in a CoRE network.",
   "reload-config":
-    "RELOAD (RFC 6940) is a P2P overlay protocol; this URI serves the overlay configuration so peers can join.",
+    "RFC 6940 RELOAD peer-to-peer overlay configuration file used by peers joining an overlay.",
   "repute-template":
-    "RFC 7072: the template that describes how to query a reputation service — which parameters it accepts and what reputation queries look like.",
+    "RFC 7072 Reputation Services query template describing how to query a reputation provider.",
   "ssf-configuration":
-    "OpenID Shared Signals Framework: configuration for continuous access evaluation and security-event token delivery.",
+    "OpenID Shared Signals Framework metadata for CAEP and RISC security event streams.",
   sshfp:
-    "Publishes SSH host-key fingerprints over HTTPS so clients can verify a server's SSH key without a PKI (the well-known counterpart to DNS SSHFP records).",
+    "Publishes SSH host-key fingerprints over HTTPS as an alternative to DNS SSHFP records.",
   "stun-key":
-    "RFC 7635: where a TURN server publishes the key a STUN client needs for authenticated TURN relay.",
+    "RFC 7635 key distribution endpoint for third-party STUN/TURN relay authentication.",
   tea:
-    "The Transparency Exchange API — discovery for a service that lets auditors verify a resource's provenance/transparency.",
-  thread: "Thread Group: the well-known configuration endpoint for Thread mesh networks (IoT).",
+    "ECMA TC54 Transparency Exchange API discovery document pointing supply-chain tools to SBOM, VEX, and provenance endpoints.",
+  thread:
+    "Thread Group mesh network configuration endpoint for IoT devices.",
   time:
-    "The HTTP Time Protocol: GET this URI to receive the server's authoritative time (subsecond precision) — useful when a client can't trust its own clock.",
+    "HTTP Time Protocol (Poul-Henning Kamp). Minimal uncached endpoint whose HTTP Date header lets clients sync clocks when NTP is blocked.",
   timezone:
-    "RFC 7808: the timezone database a domain uses, published so clients can resolve timezone information from the domain itself.",
+    "RFC 7808 TZDIST timezone data distribution service discovery.",
   tpcd:
-    "Third-party-cookie deprecation (3PCD) grace-period opt-out — Chrome's transitional mechanism, deprecated in 2026 alongside the 3PCD project.",
+    "Chrome Third-Party Cookie Deprecation grace-period opt-out path, deprecated in 2026.",
   "traffic-advice":
-    "Private Prefetch Proxy: the site's traffic advice (what the PFP may prefetch, and when) is published at this URI.",
+    "Chrome Private Prefetch Proxy rules served as application/trafficadvice+json telling the proxy whether and at what fraction it may prefetch pages.",
+  ucp:
+    "Universal Commerce Protocol merchant profile declaring commerce capabilities, transport endpoints (REST, MCP, A2A), and signing keys.",
+  "vacation-rental.json":
+    "Machine-readable vacation rental property and availability metadata registered under the Vacation Rental Protocol.",
   "webhook-authorized-senders.json":
-    "Intempus webhook authentication: the manifest listing which senders a webhook receiver authorizes.",
+    "Intempus manifest listing authorized webhook senders and verification material.",
   wot:
-    "W3C Web of Things Discovery: the directory of Things a WoT server exposes is discovered at this URI.",
+    "W3C Web of Things Discovery endpoint exposing a Thing Description or Thing Directory.",
+  xregistry:
+    "CNCF xRegistry Core v1 discovery endpoint locating schema, message, and endpoint registries.",
 };
 
 export interface WildExample {
@@ -113,14 +123,13 @@ export interface WildExample {
 }
 
 /**
- * Real deployments verified 2026-08-05. Entries point at live endpoints that
- * returned HTTP 200 for an anonymous GET, or at the governing spec/registry
- * where no verifiable live deployment exists.
+ * Notable live deployments and reference URLs.
  */
 export const WILD: Record<string, WildExample[]> = {
   "security.txt": [
     { label: "GitHub", url: "https://github.com/.well-known/security.txt" },
     { label: "Google", url: "https://www.google.com/.well-known/security.txt" },
+    { label: "Cloudflare", url: "https://www.cloudflare.com/.well-known/security.txt" },
   ],
   webfinger: [
     {
@@ -146,30 +155,53 @@ export const WILD: Record<string, WildExample[]> = {
     { label: "GitHub", url: "https://github.com/.well-known/change-password" },
   ],
   "mta-sts.txt": [
-    { label: "Spec (RFC 8461)", url: "https://datatracker.ietf.org/doc/html/rfc8461" },
+    { label: "Google (gmail.com)", url: "https://mta-sts.gmail.com/.well-known/mta-sts.txt" },
+    { label: "Cloudflare", url: "https://mta-sts.cloudflare.com/.well-known/mta-sts.txt" },
   ],
   matrix: [
     { label: "matrix.org", url: "https://matrix.org/.well-known/matrix/client" },
   ],
   "dns-query": [
-    { label: "Cloudflare public resolver", url: "https://cloudflare-dns.com/dns-query" },
+    { label: "Cloudflare DoH", url: "https://cloudflare-dns.com/dns-query" },
   ],
   "apple-app-site-association": [
     { label: "Apple", url: "https://www.apple.com/.well-known/apple-app-site-association" },
+    { label: "GitHub", url: "https://github.com/.well-known/apple-app-site-association" },
   ],
-  gpc: [
-    { label: "Global Privacy Control adopters", url: "https://globalprivacycontrol.org/" },
+  "assetlinks.json": [
+    { label: "GitHub", url: "https://github.com/.well-known/assetlinks.json" },
   ],
-  tdmrep: [
+  "gpc.json": [
+    { label: "Global Privacy Control spec", url: "https://globalprivacycontrol.org/" },
+  ],
+  "tdmrep.json": [
     {
-      label: "TDMRep spec (W3C)",
+      label: "W3C TDMRep CG Final Report",
       url: "https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240702/",
     },
   ],
-  "llms.txt": [
-    { label: "llmstxt.org registry", url: "https://llmstxt.org/" },
+  "traffic-advice": [
+    { label: "Google", url: "https://www.google.com/.well-known/traffic-advice" },
+  ],
+  "web-identity": [
+    { label: "Google Accounts (FedCM)", url: "https://accounts.google.com/.well-known/web-identity" },
+  ],
+  "atproto-did": [
+    { label: "Bluesky (bsky.app)", url: "https://bsky.app/.well-known/atproto-did" },
+  ],
+  "http-message-signatures-directory": [
+    {
+      label: "IETF Web Bot Auth draft",
+      url: "https://datatracker.ietf.org/doc/draft-meunier-http-message-signatures-directory/",
+    },
+  ],
+  "private-token-issuer-directory": [
+    {
+      label: "Cloudflare Privacy Pass issuer",
+      url: "https://demo-pat.issuer.cloudflare.com/.well-known/private-token-issuer-directory",
+    },
   ],
   lnurlp: [
-    { label: "Lightning Address convention", url: "https://www.lightningaddress.com/" },
+    { label: "Lightning Address spec", url: "https://www.lightningaddress.com/" },
   ],
 };

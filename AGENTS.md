@@ -1,43 +1,19 @@
-# well-known-showcase — agent instructions
+# AGENTS.md
 
-`CLAUDE.md` is the canonical operator manual; this file is the short version for tools that look for
-`AGENTS.md`.
+Short instructions for working on `well-known-showcase` (`https://well-known.page`). See `CLAUDE.md` for full details.
 
-## Hard rules
+## Rules
 
-- **Every endpoint is honest.** Three labels only: `live` (spec-accurate for real), `demo`
-  (format-valid, illustrative values, labelled in-band), `reference` (documented, not served). Never
-  present a demo as a working service. Where an endpoint needs real infrastructure (CA, mail server,
-  Lightning node, homeserver), the response must say so.
-- **Never fabricate identity.** No fake accounts, keys, identities or services implied. The one
-  generated Ed25519 keypair exists solely to demonstrate real cryptographic formats (JWKS, did:web,
-  signed did-configuration); it has no other meaning.
-- **Correct content types always.** `application/json`, `application/tracking-status+json`,
-  `application/linkset+json; profile="..."`, `application/dns-message`, `text/turtle`,
-  `application/xrd+xml` — a format demo with the wrong media type is a broken demo.
-- **Ground every spec page in the actual standard.** RFC numbers, section links and registrar status
-  come from the IANA registry / the spec itself, not from memory. `lib/iana.ts` records the registry
-  fetch date (2026-08-05); refresh it when the registry changes.
-- **Deep-dive pages must explain the threat**, not just the format: what breaks without the
-  well-known URI, and how the mechanism fixes it.
-- **Run `npm run gate` before committing.**
-  Extend `tests/worker.test.ts` whenever you add an endpoint: status, content type, and the honesty
-  invariant (e.g. LNURL callback must error honestly, unknown accounts 404).
-- **Public writing** — follow the anti-slop rules: concrete counts, routes, standards and
-  mechanisms; no inflated significance, no marketing fog.
-- Use one writer per worktree; push to `main` only via gate-clean commits.
+- Keep three endpoint modes only: `live`, `demo`, `reference`. Never present placeholder data as an active external service.
+- Use exact spec media types (`application/jrd+json`, `application/trafficadvice+json`, `application/http-message-signatures-directory+json`, `application/entity-statement+jwt`, `application/ohttp-keys`, `application/private-token-issuer-directory`, `application/linkset+json; profile="..."`, `application/spdx+json`, `application/link-format`, `application/dns-message`, `text/turtle`, `application/xrd+xml`).
+- Keep `lib/iana.ts` synced with the official IANA Well-Known URIs XML registry (`npm run check:iana`).
+- Write plain, direct developer copy. No em-dash aphorisms, no meta-preaching, no agent disclosures in public UI copy.
+- Always run `npm run gate` before committing or deploying.
 
 ## Adding a spec
 
-1. Add the deep-dive entry to `lib/registry.ts` (slug, uri, standard + URL, category, summary, what,
-   threat, how, demoKind, notes).
-2. If it gets a live endpoint, add the handler to `lib/endpoints.ts` and register it in `ENDPOINTS`;
-   add a test in `tests/worker.test.ts`.
-3. If it's IANA-registered, add the row to `lib/iana.ts` (with `deepDive` slug).
-4. Run `npm run gate`, commit, and deploy via `npm run deploy`.
-
-## Deploy
-
-Production deploys to Cloudflare Workers via `wrangler deploy` (`wrangler.jsonc`, Worker
-`well-known-showcase`, KV namespace `well-known-showcase-kv` bound as `ACCOUNT_KV`, static assets
-`./public` bound as `ASSETS`). Run `npm run types` after any binding change in `wrangler.jsonc`.
+1. Add the `Spec` record to the matching category module under `lib/specs/*.ts`.
+2. Add the handler to `lib/endpoints.ts` (unless `reference`) and register it in `ENDPOINTS`.
+3. Add or update its row in `lib/iana.ts` (`IANA` or `DEFACTO`) with `deepDive: "<slug>"`.
+4. Extend `tests/worker.test.ts` covering status, `Content-Type`, and format invariants.
+5. Run `npm run gate` and deploy with `npm run deploy`.

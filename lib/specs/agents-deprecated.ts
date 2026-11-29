@@ -1,0 +1,296 @@
+import type { Spec } from "../types.ts";
+
+export const AGENTS_AND_DEPRECATED_SPECS: Spec[] = [
+  // ----------------------------------------------------------------- agents
+  {
+    slug: "http-message-signatures-directory",
+    name: "http-message-signatures-directory (Web Bot Auth)",
+    uri: "/.well-known/http-message-signatures-directory",
+    standard: "IETF Web Bot Auth (draft-meunier-http-message-signatures-directory)",
+    standardUrl: "https://datatracker.ietf.org/doc/draft-meunier-http-message-signatures-directory/",
+    registrar: "defacto",
+    category: "agents",
+    summary: "Publishes public keys used to cryptographically verify RFC 9421 signed requests from bots and AI agents.",
+    fetchedBy: "CDNs (Cloudflare Verified Bots / Web Bot Auth), WAFs, and origin servers verifying Signature-Agent headers.",
+    expectedContentType: "application/http-message-signatures-directory+json",
+    redirectsAllowed: "avoid",
+    what:
+      "A JWK Set served with Content-Type: application/http-message-signatures-directory+json and self-signed with RFC 9421 Signature and Signature-Input headers.",
+    why:
+      "User-Agent strings are trivially spoofed, and IP allowlists break whenever crawlers or AI agents run on shared cloud infrastructure. Web Bot Auth lets bots sign every HTTP request with Ed25519 (RFC 9421) and point verifiers to their public key directory via Signature-Agent.",
+    how: [
+      "A bot signs outgoing requests using RFC 9421 (Signature, Signature-Input, and Signature-Agent: \"https://bot.example\").",
+      "The receiving CDN or origin fetches https://bot.example/.well-known/http-message-signatures-directory.",
+      "It checks the directory's own RFC 9421 self-signature over @authority, matches keyid (RFC 7638 JWK thumbprint), and verifies the request signature.",
+      "This host reuses its live Ed25519 keypair and computes a real RFC 9421 self-signature on every response.",
+    ],
+    gotchas: [
+      "Must be served with exact Content-Type: application/http-message-signatures-directory+json.",
+      "RFC 9421 Signature values use standard base64 wrapped in colons (sig1=:<base64>:), NOT unpadded base64url.",
+      "keyid in Signature-Input is the RFC 7638 JWK SHA-256 thumbprint of the signing key.",
+    ],
+    related: ["jwks-json", "did-json", "agent-card-json", "private-token-issuer-directory"],
+    demoKind: "live",
+    demoLabel: "Live Ed25519 key directory with real RFC 9421 Signature-Input and Signature headers",
+  },
+  {
+    slug: "agent-skills",
+    name: "agent-skills (Agent Skills Discovery)",
+    uri: [
+      "/.well-known/agent-skills/index.json",
+      "/.well-known/agent-skills/<skill>/SKILL.md",
+    ],
+    standard: "Agent Skills Discovery RFC",
+    standardUrl: "https://github.com/cloudflare/agent-skills-discovery-rfc",
+    registrar: "defacto",
+    category: "agents",
+    summary: "Index of reusable SKILL.md instruction bundles hosted by a site, complete with SHA-256 integrity digests.",
+    fetchedBy: "Coding agents, CLI installers (npx skills add), and automated agent tooling looking for site-published skills.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A JSON index at /.well-known/agent-skills/index.json listing each skill's name, type (skill-md), description, URL, and sha256:<hex> content digest.",
+    why:
+      "Sites want to publish concise, versioned instructions for how AI agents should call their APIs without making agents scrape dozens of HTML docs pages. A well-known index with SHA-256 digests makes skill discovery deterministic and verifiable.",
+    how: [
+      "Serve /.well-known/agent-skills/index.json pointing at one or more SKILL.md files.",
+      "Compute the SHA-256 digest of the exact UTF-8 bytes of each SKILL.md file and publish it as sha256:<hex>.",
+      "This host serves a live well-known-lookup/SKILL.md and computes its real SHA-256 digest at request time via crypto.subtle.",
+    ],
+    gotchas: [
+      "If you edit SKILL.md without updating the sha256 digest in index.json, strict clients will reject the skill on integrity check failure.",
+      "Keep YAML frontmatter (name and description) valid at the top of SKILL.md.",
+    ],
+    related: ["search", "mcp-server-card", "agent-card-json"],
+    demoKind: "live",
+    demoLabel: "Live skills index with computed SHA-256 digest over well-known-lookup/SKILL.md",
+    demoPath: "/.well-known/agent-skills/index.json",
+  },
+  {
+    slug: "search",
+    name: "search (Search for Agents / HTTP QUERY)",
+    uri: "/.well-known/search",
+    standard: "HTTP QUERY Method / Search for Agents",
+    standardUrl: "https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/",
+    registrar: "defacto",
+    category: "agents",
+    summary: "Structured site search endpoint supporting both GET ?q= and the safe HTTP QUERY method with JSON or Markdown replies.",
+    fetchedBy: "AI agents, documentation tools, and clients searching a site without scraping HTML search forms.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A search endpoint at /.well-known/search answering GET ?q=<term> or HTTP QUERY (with a plain-text or JSON body) and returning structured search hits in JSON or text/markdown.",
+    why:
+      "Agents visiting a site often need to look up a specific page without downloading a whole sitemap or guessing site-specific search query URLs. Supporting both GET and HTTP QUERY gives agents a single predictable search contract.",
+    how: [
+      "Send GET /.well-known/search?q=passkey or QUERY /.well-known/search with body {\"query\": \"passkey\"}.",
+      "Pass Accept: text/markdown if you want compact Markdown results instead of JSON.",
+      "This host runs a live search across all documented specs, all IANA registry entries, and all de-facto paths.",
+    ],
+    gotchas: [
+      "Return 405 Method Not Allowed with Allow: GET, QUERY on unsupported methods like POST or PUT.",
+      "Some older HTTP proxies do not forward the QUERY method yet, so supporting GET ?q= alongside QUERY keeps compatibility high.",
+    ],
+    related: ["agent-skills", "api-catalog", "mcp-server-card"],
+    demoKind: "live",
+    demoLabel: "Live search across well-known.page's specs and IANA registry",
+    demoPath: "/.well-known/search?q=passkey",
+    interactive: {
+      kind: "search",
+      label: "Search this archive via /.well-known/search",
+      placeholder: "passkey",
+      defaultValue: "passkey",
+      presets: [
+        { label: "passkey", value: "passkey" },
+        { label: "oauth", value: "oauth" },
+        { label: "apple", value: "apple" },
+        { label: "rfc 9578", value: "9578" },
+      ],
+    },
+  },
+  {
+    slug: "ucp",
+    name: "ucp (Universal Commerce Protocol)",
+    uri: "/.well-known/ucp",
+    standard: "Universal Commerce Protocol",
+    standardUrl: "https://ucp.dev/latest/specification/overview/#profile-structure",
+    registrar: "iana",
+    ianaStatus: "provisional",
+    category: "agents",
+    summary: "Merchant profile declaring agentic shopping capabilities, REST/MCP/A2A transports, and signing keys.",
+    fetchedBy: "Shopping agents and commerce orchestrators discovering how to browse, quote, and check out with a merchant.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A JSON profile containing a dated ucp.version (YYYY-MM-DD), reverse-DNS services and capabilities maps (such as dev.ucp.shopping.checkout), and top-level signing keys.",
+    why:
+      "Every storefront exposes different cart, checkout, and payment APIs. UCP gives merchants one discovery file advertising supported commerce flows and transport bindings (REST, MCP, or A2A).",
+    how: [
+      "A commerce agent fetches https://<merchant>/.well-known/ucp.",
+      "It inspects ucp.services for a supported transport binding (rest, mcp, or a2a) and checks ucp.capabilities to see which extensions (checkout, discounts, fulfillment) are enabled.",
+      "The top-level keys array publishes JWKs used to verify signed webhooks and responses.",
+    ],
+    gotchas: [
+      "ucp.version uses a YYYY-MM-DD spec release date, and service/capability identifiers use reverse-DNS namespaces.",
+    ],
+    caveats: [
+      "Example merchant profile embedding this host's real Ed25519 public JWK; no store or checkout runs at /demo/ucp/v1.",
+    ],
+    related: ["agent-card-json", "mcp-server-card", "apple-pay-domain-association"],
+    demoKind: "demo",
+    demoLabel: "Sample UCP profile reusing this host's Ed25519 JWK",
+  },
+  {
+    slug: "mcp-server-card",
+    name: "MCP Server Card",
+    uri: "/.well-known/mcp/server-card.json",
+    standard: "MCP Server Card (SEP-1649 / SEP-2127)",
+    standardUrl: "https://modelcontextprotocol.io/specification",
+    registrar: "defacto",
+    category: "agents",
+    summary: "Discovery metadata pointing MCP hosts and AI IDEs to a domain's remote Streamable HTTP MCP endpoint.",
+    fetchedBy: "AI IDEs and MCP clients (Claude Desktop, Cursor, VS Code, agent gateways) auto-discovering remote MCP servers.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A JSON server card declaring $schema, name, version, description, and remotes (transport type such as streamable-http and endpoint URL).",
+    why:
+      "Connecting an IDE to a remote MCP server normally requires copying a JSON config snippet by hand. A well-known server card lets an MCP client take a domain name, locate the transport endpoint, and then bootstrap OAuth via RFC 9728.",
+    how: [
+      "The MCP host fetches /.well-known/mcp/server-card.json (newer catalog proposals also explore /.well-known/ai-catalog.json).",
+      "It connects to the streamable-http URL listed in remotes.",
+      "If the MCP endpoint responds with 401 Unauthorized, the client follows RFC 9728 (/.well-known/oauth-protected-resource) to authenticate, then calls tools/list over MCP.",
+    ],
+    gotchas: [
+      "Server cards describe server connectivity and metadata; individual tool JSON schemas are still fetched dynamically via MCP tools/list after connecting.",
+    ],
+    caveats: [
+      "Example server card pointing to /demo/mcp; no live MCP transport runs on this host.",
+    ],
+    related: ["oauth-protected-resource", "agent-card-json", "agent-skills"],
+    demoKind: "demo",
+    demoLabel: "Sample MCP Server Card (no live MCP server at /demo/mcp)",
+  },
+  {
+    slug: "agent-card-json",
+    name: "agent-card.json (A2A)",
+    uri: "/.well-known/agent-card.json",
+    standard: "Agent2Agent Protocol (A2A)",
+    standardUrl: "https://a2a-protocol.org/latest/specification/",
+    registrar: "iana",
+    ianaStatus: "permanent",
+    category: "agents",
+    summary: "Agent2Agent capability card advertising an AI agent's interfaces, skills, and supported I/O MIME types.",
+    fetchedBy: "A2A orchestrators and peer agents deciding how to delegate tasks to a remote agent.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A JSON card declaring name, version, provider, supportedInterfaces, capabilities (streaming, pushNotifications), defaultInputModes/defaultOutputModes (MIME types), and skills.",
+    why:
+      "When multiple specialized agents collaborate across organizations, a calling agent needs to inspect what skills another agent offers, which protocol bindings it speaks, and what auth it requires before sending tasks.",
+    how: [
+      "An A2A client fetches https://<agent-host>/.well-known/agent-card.json.",
+      "It checks supportedInterfaces and skills to pick an interaction binding and verifies security requirements.",
+    ],
+    gotchas: [
+      "A2A v1.0 uses standard MIME types in defaultInputModes and defaultOutputModes (for example \"text/plain\", \"application/json\") rather than bare words like \"text\".",
+      "skills is a required array; include at least one skill descriptor with id, name, and description.",
+    ],
+    caveats: [
+      "Example A2A card describing this site's search capability; well-known.page is a reference archive, not an interactive A2A task server.",
+    ],
+    related: ["mcp-server-card", "ucp", "http-message-signatures-directory"],
+    demoKind: "demo",
+    demoLabel: "Sample A2A v1.0 Agent Card",
+  },
+  {
+    slug: "tdmrep-json",
+    name: "tdmrep.json",
+    uri: "/.well-known/tdmrep.json",
+    standard: "W3C TDMRep",
+    standardUrl: "https://www.w3.org/community/reports/tdmrep/",
+    registrar: "iana",
+    ianaStatus: "provisional",
+    category: "agents",
+    summary: "Path-scoped text and data mining rights reservation rules for crawlers and AI training pipelines.",
+    fetchedBy: "Crawlers, dataset builders, and publishers implementing EU DSM Directive Article 4 text-and-data-mining opt-outs.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "yes",
+    what:
+      "A JSON array of path rules pairing location patterns with tdm-reservation (1 = rights reserved, 0 = not reserved) and an optional tdm-policy ODRL URL.",
+    why:
+      "robots.txt controls crawl access but does not carry a rights-reservation signal under copyright law. TDMRep lets publishers attach explicit, path-scoped TDM reservation flags without adding HTTP headers to every response.",
+    how: [
+      "Serve /.well-known/tdmrep.json containing an array of {\"location\": \"/...\", \"tdm-reservation\": 0 | 1} rules.",
+      "Crawlers match the requested URL against the most specific location rule (supporting * and $ wildcards).",
+      "This site publishes tdm-reservation: 0 for / so the public reference content remains open.",
+    ],
+    gotchas: [
+      "tdm-reservation is an integer (0 or 1), not a boolean.",
+      "Note: /llms.txt is a separate root-level convention (served at /llms.txt on this host), not a /.well-known/ path.",
+    ],
+    related: ["gpc-json", "traffic-advice", "agent-skills"],
+    demoKind: "live",
+    demoLabel: "Live TDMRep declaration (tdm-reservation: 0 for /)",
+  },
+
+  // ------------------------------------------------------------- deprecated
+  {
+    slug: "related-website-set-json",
+    name: "related-website-set.json",
+    uri: "/.well-known/related-website-set.json",
+    standard: "Chrome Related Website Sets (deprecated)",
+    standardUrl: "https://github.com/GoogleChrome/related-website-sets",
+    registrar: "iana",
+    ianaStatus: "deprecated",
+    category: "deprecated",
+    summary: "Retired Chrome mechanism that grouped related domains under relaxed third-party cookie rules.",
+    fetchedBy: "Previously fetched by Chrome's RWS submission checker; no longer read after deprecation in April 2026.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "no",
+    what:
+      "A JSON file naming a primary origin alongside associatedSites and serviceSites arrays (with reciprocal primary declarations on member domains).",
+    why:
+      "While Chrome planned third-party cookie deprecation, multi-domain brands needed a way to keep cross-site sign-in and embedded widgets working. Google retired Related Website Sets in April 2026.",
+    how: [
+      "The primary domain hosted /.well-known/related-website-set.json listing all associated and service domains.",
+      "Each member domain hosted its own file pointing back at the primary origin.",
+      "Kept here for reference when you see leftover files in production repos or server logs.",
+    ],
+    caveats: [
+      "Format sample of the deprecated file; Chrome stopped reading it in April 2026.",
+    ],
+    related: ["privacy-sandbox-attestations", "webauthn"],
+    demoKind: "demo",
+    demoLabel: "Archived format sample (deprecated April 2026)",
+  },
+  {
+    slug: "privacy-sandbox-attestations",
+    name: "privacy-sandbox-attestations.json",
+    uri: "/.well-known/privacy-sandbox-attestations.json",
+    standard: "Google Privacy Sandbox (deprecated)",
+    standardUrl: "https://github.com/privacysandbox/attestation",
+    registrar: "iana",
+    ianaStatus: "deprecated",
+    category: "deprecated",
+    summary: "Retired Privacy Sandbox API enrollment attestation file deprecated in April 2026.",
+    fetchedBy: "Previously fetched by Google's Privacy Sandbox attestation crawler; deprecated in April 2026.",
+    expectedContentType: "application/json",
+    redirectsAllowed: "no",
+    what:
+      "A JSON document containing privacy_sandbox_api_attestations with version, enrollment_site, and per-API boolean compliance statements (topics, protected_audience, attribution_reporting).",
+    why:
+      "Before calling Chrome Privacy Sandbox APIs, ad-tech origins had to enroll and host a public attestation file committing not to misuse the APIs for cross-site user identification.",
+    how: [
+      "Enrolled sites served /.well-known/privacy-sandbox-attestations.json at their enrollment_site origin.",
+      "Google's crawler periodically fetched the file and distributed the verified enrollment list to Chrome.",
+      "Deprecated on 2026-04-01.",
+    ],
+    caveats: [
+      "Format sample of the deprecated attestation schema; no Privacy Sandbox enrollment is active.",
+    ],
+    related: ["related-website-set-json", "gpc-json"],
+    demoKind: "demo",
+    demoLabel: "Archived format sample (deprecated April 2026)",
+  },
+];
