@@ -4,8 +4,7 @@
  * /demo/profile.json, /demo/dav/*.
  *
  * Kept in its own module so the demo panels can dispatch in-process (see
- * html.ts) instead of self-fetching over the network — Deno Deploy's edge
- * returns 508 LOOP_DETECTED when a deployment fetches its own domain.
+ * html.ts) through the real routing layer without making a network self-fetch.
  */
 
 import { IANA } from "./iana.ts";

@@ -19,7 +19,6 @@ export interface EndpointCtx {
   host: string;
   keys: DemoKeys;
   specs: Spec[];
-  hostingProvider?: string;
 }
 
 type Handler = (req: Request, ctx: EndpointCtx) => Response | Promise<Response>;
@@ -647,9 +646,9 @@ const trustTxt: Handler = () =>
     "text/plain; charset=utf-8",
   );
 
-const hostingProvider: Handler = (_req, { hostingProvider: provider }) =>
+const hostingProvider: Handler = () =>
   text(
-    `${provider ?? "https://cloudflare.com"}\n`,
+    "https://cloudflare.com\n",
     "text/plain; charset=utf-8",
   );
 

@@ -27,8 +27,6 @@ export default {
       return await handleRequest(request, {
         getKeys: getIsolateKeys,
         accountStore: createWorkersKvStore(env.ACCOUNT_KV),
-        hostingProvider: "https://cloudflare.com",
-        platformName: "Cloudflare Workers",
         async serveStatic(pathname, req) {
           const assetPath = pathname.slice("/public".length);
           if (!assetPath || assetPath === "/") return null;

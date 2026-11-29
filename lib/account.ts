@@ -2,11 +2,10 @@
  * Demo account for the /.well-known/change-password flow.
  *
  * One fictional account whose password is stored as a salted SHA-256 hash in
- * the configured key-value store (Cloudflare Workers KV in production, or a
- * caller-supplied store such as Deno KV / in-memory map). The demo exists so
- * the change-password flow can be exercised end to end. It is not a real
- * account: no identity, no sessions, nothing sensitive — the initial password
- * is printed on the page so visitors can run the flow.
+ * Cloudflare Workers KV (`ACCOUNT_KV`), or an in-memory `AccountStore` in
+ * tests. The demo exists so the change-password flow can be exercised end to
+ * end. It is not a real account: no identity, no sessions, nothing sensitive —
+ * the initial password is printed on the page so visitors can run the flow.
  */
 
 export const INITIAL_PASSWORD = "demo-pass";

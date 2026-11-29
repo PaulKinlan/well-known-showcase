@@ -1,10 +1,8 @@
 /**
- * Runtime-agnostic Web Standard request router for well-known-showcase.
+ * Web Standard request router for well-known-showcase on Cloudflare Workers.
  *
- * Shared by the Cloudflare Workers entrypoint (src/worker.ts) and the local
- * Deno entrypoint (server.ts). All runtime-specific concerns (KV storage,
- * static assets, key lifecycle, hosting-provider identity) are injected via
- * AppDeps.
+ * Wired by src/worker.ts with Workers KV storage (ACCOUNT_KV), Workers Static
+ * Assets (ASSETS), and the isolate-scoped Ed25519 keypair via AppDeps.
  */
 
 import { type EndpointCtx, serveWellKnown } from "./endpoints.ts";
@@ -21,7 +19,6 @@ import {
 import {
   renderIndex,
   renderNotFound,
-  type RenderOptions,
   renderRegistryEntry,
   renderSpec,
   renderSpecsIndex,
@@ -31,18 +28,12 @@ export interface AppDeps {
   getKeys: () => Promise<DemoKeys>;
   accountStore: AccountStore;
   serveStatic: (pathname: string, req: Request) => Promise<Response | null>;
-  hostingProvider?: string;
-  platformName?: string;
 }
 
 export async function handleRequest(req: Request, deps: AppDeps): Promise<Response> {
   const url = new URL(req.url);
   const pathname = url.pathname;
   const origin = url.origin;
-  const renderOpts: RenderOptions = {
-    platformName: deps.platformName ?? "Cloudflare Workers",
-    hostingProvider: deps.hostingProvider ?? "https://cloudflare.com",
-  };
 
   // Demo account pages for the /.well-known/change-password flow.
   if (pathname === "/account/password" || pathname === "/account/password/") {
@@ -57,7 +48,6 @@ export async function handleRequest(req: Request, deps: AppDeps): Promise<Respon
       host: url.host,
       keys,
       specs: SPECS,
-      hostingProvider: renderOpts.hostingProvider,
     };
     const res = await serveWellKnown(pathname, req, ctx);
     if (res) return withSecurityHeaders(res);
@@ -70,24 +60,24 @@ export async function handleRequest(req: Request, deps: AppDeps): Promise<Respon
   }
 
   if (pathname === "/" || pathname === "") {
-    return withSecurityHeaders(htmlResponse(renderIndex(origin, renderOpts), 200, 300));
+    return withSecurityHeaders(htmlResponse(renderIndex(origin), 200, 300));
   }
   if (pathname === "/specs") {
-    return withSecurityHeaders(htmlResponse(renderSpecsIndex(renderOpts), 200, 300));
+    return withSecurityHeaders(htmlResponse(renderSpecsIndex(), 200, 300));
   }
   if (pathname.startsWith("/specs/")) {
     const slug = pathname.slice("/specs/".length).replace(/\/+$/, "");
     const spec = specBySlug(slug);
-    if (!spec) return withSecurityHeaders(htmlResponse(renderNotFound(slug, renderOpts), 404, 300));
+    if (!spec) return withSecurityHeaders(htmlResponse(renderNotFound(slug), 404, 300));
     const keys = await deps.getKeys();
     return withSecurityHeaders(
-      htmlResponse(await renderSpec(spec, origin, keys, renderOpts), 200, 300),
+      htmlResponse(await renderSpec(spec, origin, keys), 200, 300),
     );
   }
   if (pathname.startsWith("/registry/")) {
     const suffix = pathname.slice("/registry/".length).replace(/\/+$/, "");
     return withSecurityHeaders(
-      htmlResponse(renderRegistryEntry(suffix, origin, renderOpts), 200, 300),
+      htmlResponse(renderRegistryEntry(suffix, origin), 200, 300),
     );
   }
   if (pathname.startsWith("/public/")) {
@@ -99,7 +89,7 @@ export async function handleRequest(req: Request, deps: AppDeps): Promise<Respon
   const supporting = serveSupporting(pathname, origin);
   if (supporting) return withSecurityHeaders(supporting);
 
-  return withSecurityHeaders(htmlResponse(renderNotFound(pathname, renderOpts), 404, 300));
+  return withSecurityHeaders(htmlResponse(renderNotFound(pathname), 404, 300));
 }
 
 function withSecurityHeaders(res: Response): Response {

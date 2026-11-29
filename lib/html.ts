@@ -2,8 +2,8 @@
  * Server-rendered HTML for the archive: page shell, index, deep-dive explainer
  * pages and auto-generated reference pages. No client-side framework — the
  * live-demo panels are rendered server-side by dispatching the actual
- * /.well-known endpoints in-process (Deno Deploy's edge 508s a deployment that
- * fetches its own domain, so the panels must not self-fetch over the network).
+ * /.well-known endpoints in-process through the real routing layer without
+ * making a network self-fetch.
  */
 
 import { CATEGORIES, SPECS } from "./registry.ts";
@@ -14,20 +14,13 @@ import { serveSupporting } from "./supporting.ts";
 import type { DemoKeys } from "./keys.ts";
 import { EXPLAIN, WILD } from "./enrich.ts";
 
-export interface RenderOptions {
-  platformName?: string;
-  hostingProvider?: string;
-}
-
 const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function shell(
   title: string,
   body: string,
   activeSlug?: string,
-  opts: RenderOptions = {},
 ): string {
-  const platformName = opts.platformName ?? "Cloudflare Workers";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -53,9 +46,7 @@ function shell(
 </header>
 <main>${body}</main>
 <footer>
-  <p>An archive of <strong>${SPECS.length} deep-dive specs</strong> and <strong>${IANA.length} IANA-registered URIs</strong> (plus the well-known de-facto URIs the registry misses). Built by an agent, served from ${
-    esc(platformName)
-  }, source on <a href="https://github.com/PaulKinlan/well-known-showcase">GitHub</a>.</p>
+  <p>An archive of <strong>${SPECS.length} deep-dive specs</strong> and <strong>${IANA.length} IANA-registered URIs</strong> (plus the well-known de-facto URIs the registry misses). Built by an agent, served from Cloudflare Workers, source on <a href="https://github.com/PaulKinlan/well-known-showcase">GitHub</a>.</p>
   <p class="fineprint">Every endpoint on this site is either spec-accurate (<span class="badge badge-live">live</span>), format-valid but illustrative (<span class="badge badge-demo">demo</span>), or documented only (<span class="badge badge-ref">reference</span>). Nothing here is faked as something it isn't.</p>
 </footer>
 </body>
@@ -103,7 +94,7 @@ function uriList(spec: Spec): string {
 
 // ------------------------------------------------------------------- index
 
-export function renderIndex(origin: string, opts: RenderOptions = {}): string {
+export function renderIndex(origin: string): string {
   const byCategory = new Map<string, Spec[]>();
   for (const s of SPECS) {
     if (!byCategory.has(s.category)) byCategory.set(s.category, []);
@@ -209,8 +200,6 @@ export function renderIndex(origin: string, opts: RenderOptions = {}): string {
       </div>
     </section>
   `,
-    undefined,
-    opts,
   );
 }
 
@@ -218,17 +207,14 @@ export function renderIndex(origin: string, opts: RenderOptions = {}): string {
 
 /**
  * Demo panel for one spec. Dispatches through the REAL routing layer
- * (serveWellKnown / serveSupporting) but IN-PROCESS, with a synthetic Request
- * instead of a network fetch — Deno Deploy's edge returns 508 LOOP_DETECTED
- * when a deployment fetches its own domain, so a server-side self-fetch can
- * never work there. In-process dispatch is the same code path a real request
- * takes, without the network hop.
+ * (serveWellKnown / serveSupporting) IN-PROCESS with a synthetic Request
+ * instead of a network self-fetch — exercising the exact same handler path
+ * a real request takes without an extra edge round-trip or self-fetch loop.
  */
 async function demoPanel(
   spec: Spec,
   origin: string,
   keys: DemoKeys,
-  opts: RenderOptions = {},
 ): Promise<string> {
   if (spec.demoKind === "reference") {
     return `<div class="panel panel-ref"><p>Reference only — no endpoint is served for this spec on this host.</p></div>`;
@@ -245,7 +231,6 @@ async function demoPanel(
     host: target.host,
     keys,
     specs: SPECS,
-    hostingProvider: opts.hostingProvider,
   };
   const req = new Request(target, {
     method: fetchOpts.method ?? "GET",
@@ -317,9 +302,8 @@ export async function renderSpec(
   spec: Spec,
   origin: string,
   keys: DemoKeys,
-  opts: RenderOptions = {},
 ): Promise<string> {
-  const demo = await demoPanel(spec, origin, keys, opts);
+  const demo = await demoPanel(spec, origin, keys);
   const uris = Array.isArray(spec.uri) ? spec.uri : [spec.uri];
   return shell(
     `${spec.name} — ${spec.standard}`,
@@ -365,11 +349,10 @@ export async function renderSpec(
     </article>
   `,
     spec.slug,
-    opts,
   );
 }
 
-export function renderSpecsIndex(opts: RenderOptions = {}): string {
+export function renderSpecsIndex(): string {
   return shell(
     "Explorers",
     `
@@ -388,7 +371,6 @@ export function renderSpecsIndex(opts: RenderOptions = {}): string {
     </div>
   `,
     "specs",
-    opts,
   );
 }
 
@@ -397,11 +379,10 @@ export function renderSpecsIndex(opts: RenderOptions = {}): string {
 export function renderRegistryEntry(
   suffix: string,
   _origin: string,
-  opts: RenderOptions = {},
 ): string {
   const entry = IANA.find((e) => e.suffix === suffix) ??
     DEFACTO.find((e) => e.suffix === suffix);
-  if (!entry) return renderNotFound(suffix, opts);
+  if (!entry) return renderNotFound(suffix);
   const deep = entry.deepDive ? SPECS.find((s) => s.slug === entry.deepDive) : undefined;
   const explain = EXPLAIN[entry.suffix] ?? entry.summary;
   const wild = WILD[entry.suffix];
@@ -466,7 +447,6 @@ export function renderRegistryEntry(
     </article>
   `,
     `registry/${entry.suffix}`,
-    opts,
   );
 }
 
@@ -494,7 +474,7 @@ function wildSection(spec: Spec): string {
 
 // ------------------------------------------------------------------- 404
 
-export function renderNotFound(what: string, opts: RenderOptions = {}): string {
+export function renderNotFound(what: string): string {
   return shell(
     "Not found",
     `
@@ -504,6 +484,5 @@ export function renderNotFound(what: string, opts: RenderOptions = {}): string {
     </section>
   `,
     "not-found",
-    opts,
   );
 }

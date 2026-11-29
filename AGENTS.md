@@ -20,10 +20,9 @@
   fetch date (2026-08-05); refresh it when the registry changes.
 - **Deep-dive pages must explain the threat**, not just the format: what breaks without the
   well-known URI, and how the mechanism fixes it.
-- **Run `npm run gate` before committing** (and `deno task gate` if modifying shared/Deno code).
-  Extend `tests/worker.test.ts` (and `tests/server_test.ts`) whenever you add an endpoint: status,
-  content type, and the honesty invariant (e.g. LNURL callback must error honestly, unknown accounts
-  404).
+- **Run `npm run gate` before committing.**
+  Extend `tests/worker.test.ts` whenever you add an endpoint: status, content type, and the honesty
+  invariant (e.g. LNURL callback must error honestly, unknown accounts 404).
 - **Public writing** — follow the anti-slop rules: concrete counts, routes, standards and
   mechanisms; no inflated significance, no marketing fog.
 - Use one writer per worktree; push to `main` only via gate-clean commits.
@@ -35,7 +34,7 @@
 2. If it gets a live endpoint, add the handler to `lib/endpoints.ts` and register it in `ENDPOINTS`;
    add a test in `tests/worker.test.ts`.
 3. If it's IANA-registered, add the row to `lib/iana.ts` (with `deepDive` slug).
-4. `npm run gate` (and `deno task gate`), commit, deploy via `npm run deploy`.
+4. Run `npm run gate`, commit, and deploy via `npm run deploy`.
 
 ## Deploy
 

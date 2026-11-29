@@ -12,5 +12,5 @@
     "skipLibCheck": true
   },
   "include": ["src/**/*.ts", "lib/**/*.ts", "worker-configuration.d.ts"],
-  "exclude": ["server.ts", "tests/**/*.ts", "node_modules"]
+  "exclude": ["tests/**/*.ts", "node_modules"]
 }
