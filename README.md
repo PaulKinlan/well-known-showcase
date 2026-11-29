@@ -4,7 +4,7 @@ An archive of **every known RFC 8615 `/.well-known/` URI** — what each one is,
 addresses, how it works — with the twist that **this server actually serves most of them live**.
 Point `curl` at any endpoint and you get the real thing.
 
-Live at **https://well-known-showcase.paulkinlan-ea.deno.net** (Deno Deploy).
+Live at **https://well-known-showcase.kinlan-test.workers.dev** (Cloudflare Workers).
 
 ## What's here
 
@@ -43,33 +43,45 @@ One key, three interoperable formats:
 ## Run it locally
 
 ```sh
-deno task serve        # http://127.0.0.1:8787
-deno task test         # smoke tests: endpoints, content types, honesty invariants
-deno task gate         # fmt + lint + check + test
+npm install
+npm run dev            # local Cloudflare Workers runtime via Wrangler
+npm run test           # Vitest suite inside workerd (Workers KV + Static Assets)
+npm run gate           # typecheck + full Vitest suite
 ```
 
-Requires Deno 2.x. No third-party runtime dependencies — std and Web Platform APIs only (the test
-suite pulls `@std/assert`).
+Local Deno commands (`deno task serve`, `deno task gate`) also remain supported via `server.ts`. No
+third-party runtime dependencies — Web Platform APIs only (dev/test tooling uses Wrangler,
+TypeScript, and Vitest).
 
 ## Deploy
 
-Production deploys via Deno's native GitHub integration on pushes to `main` (attached 2026-08-05).
-The earlier GitHub Actions pipeline is disabled (`.github/workflows/deploy.yml.disabled`) so the two
-mechanisms don't shadow each other; re-enable it if the integration is ever detached — it runs the
-`deno deploy` CLI with the `DENO_DEPLOY_TOKEN` repo secret. App `well-known-showcase`, org
-`paulkinlan-ea`.
+Deployed to Cloudflare Workers (`wrangler.jsonc`) with:
+
+- **Workers Static Assets** (`ASSETS` binding serving `./public`)
+- **Workers KV** (`ACCOUNT_KV` binding for the `/.well-known/change-password` demo)
+- **Observability** (Workers Logs and Traces enabled)
+
+```sh
+npm run types          # regenerate worker-configuration.d.ts from wrangler.jsonc
+npm run gate           # typecheck + tests
+npm run deploy         # deploy via wrangler
+```
 
 ## Architecture
 
 ```
-server.ts            — routing: /, /specs/*, /registry/*, /.well-known/*, supporting resources
+src/worker.ts        — Cloudflare Workers entrypoint (ASSETS + ACCOUNT_KV + isolate Ed25519 keys)
+server.ts            — local Deno adapter around lib/app.ts
+lib/app.ts           — runtime-agnostic Web Standard router (/, /specs/*, /registry/*, /.well-known/*, /account/password)
 lib/registry.ts      — 63 deep-dive specs (what / threat / how / honesty notes)
 lib/iana.ts          — the 101-entry IANA registry (+ 16 de-facto) + de-facto URIs
 lib/endpoints.ts     — 62 endpoint handlers, each labelled live|demo
+lib/account.ts       — salted SHA-256 demo account backed by Workers KV (or injected AccountStore)
 lib/html.ts          — server-rendered pages (no client framework)
-lib/keys.ts          — boot-time Ed25519 keypair + JWT signing
-public/styles.css    — single stylesheet, light + dark
-tests/server_test.ts — end-to-end smoke tests against a real server instance
+lib/keys.ts          — isolate-scoped Ed25519 keypair + JWT signing
+public/styles.css    — single stylesheet, light + dark (served via Workers Static Assets)
+tests/worker.test.ts — full Vitest + @cloudflare/vitest-pool-workers test suite
+tests/server_test.ts — end-to-end Deno smoke tests
 ```
 
 The explainer pages render their live-demo panel by **self-fetching the actual endpoint** through

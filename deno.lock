@@ -19,6 +19,14 @@
   "workspace": {
     "dependencies": [
       "jsr:@std/assert@1.0.19"
-    ]
+    ],
+    "packageJson": {
+      "dependencies": [
+        "npm:@cloudflare/vitest-pool-workers@~0.8.47",
+        "npm:typescript@^5.8.3",
+        "npm:vitest@^3.2.4",
+        "npm:wrangler@^4.23.0"
+      ]
+    }
   }
 }

@@ -19,6 +19,7 @@ export interface EndpointCtx {
   host: string;
   keys: DemoKeys;
   specs: Spec[];
+  hostingProvider?: string;
 }
 
 type Handler = (req: Request, ctx: EndpointCtx) => Response | Promise<Response>;
@@ -536,11 +537,9 @@ const dnsQuery: Handler = async (req) => {
       "text/plain; charset=utf-8",
     );
   }
-  let target: URL;
+  const target = new URL("https://cloudflare-dns.com/dns-query");
   if (dnsParam) {
-    target = new URL(`https://cloudflare-dns.com/dns-query?dns=${dnsParam}`);
-  } else {
-    target = new URL("https://cloudflare-dns.com/dns-query");
+    target.searchParams.set("dns", dnsParam);
   }
   try {
     const upstream = await fetch(target, {
@@ -648,9 +647,9 @@ const trustTxt: Handler = () =>
     "text/plain; charset=utf-8",
   );
 
-const hostingProvider: Handler = () =>
+const hostingProvider: Handler = (_req, { hostingProvider: provider }) =>
   text(
-    "https://deno.com\n",
+    `${provider ?? "https://cloudflare.com"}\n`,
     "text/plain; charset=utf-8",
   );
 
@@ -729,7 +728,7 @@ const privacySandboxAttestations: Handler = () =>
   ]);
 
 const resourcesync: Handler = (_req, { origin }) =>
-  new Response(
+  text(
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ' +
       'xmlns:rs="http://www.openarchives.org/rs/terms/">\n' +
@@ -739,7 +738,7 @@ const resourcesync: Handler = (_req, { origin }) =>
       `    <loc>${origin}/</loc>\n` +
       "  </url>\n" +
       "</urlset>\n",
-    { headers: { "content-type": "application/xml; charset=utf-8" } },
+    "application/xml; charset=utf-8",
   );
 
 const csvm: Handler = (_req, { origin }) =>
@@ -758,14 +757,14 @@ const csvm: Handler = (_req, { origin }) =>
   });
 
 const voidDemo: Handler = (_req, { origin, host }) =>
-  new Response(
+  text(
     "@prefix void: <http://rdfs.org/ns/void#> .\n" +
       "@prefix dcterms: <http://purl.org/dc/terms/> .\n" +
       `  <${origin}/demo/void/dataset> a void:Dataset ;\n` +
       `    dcterms:title "well-known-showcase demo dataset" ;\n` +
       `    dcterms:description "Illustrative VoID description for ${host}" ;\n` +
       `    void:uriLookupEndpoint "${origin}/demo/void/lookup" .\n`,
-    { headers: { "content-type": "text/turtle; charset=utf-8" } },
+    "text/turtle; charset=utf-8",
   );
 
 const scittKeys: Handler = (_req, { keys }) =>
@@ -811,6 +810,7 @@ const manifestWebmanifest: Handler = (_req, { origin, host }) => {
   return new Response(JSON.stringify(manifest, null, 2), {
     headers: {
       "content-type": "application/manifest+json; charset=utf-8",
+      "access-control-allow-origin": "*",
       "cache-control": "no-store",
     },
   });

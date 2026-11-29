@@ -87,7 +87,7 @@ export const SPECS: Spec[] = [
     ],
     notes: [
       "Demo: a real CA would place a live token here during issuance. This server answers any token with a sample key authorization so the mechanism is visible.",
-      "On the deployed host, Deno Deploy's platform firewall returns 403 for /.well-known/acme-challenge/* — the edge blocks CA-validation paths to prevent domain-hijacking attacks. That 403 is itself the real-world behavior; the endpoint works fully on a self-hosted server.",
+      "Some PaaS edge firewalls block /.well-known/acme-challenge/* with 403 to prevent domain-hijacking attacks on shared domains; on Cloudflare Workers this demo endpoint is served directly.",
     ],
     demoKind: "demo",
     demoLabel: "Format demonstration — a real CA places a live token during issuance",
@@ -166,7 +166,7 @@ export const SPECS: Spec[] = [
     ],
     notes: [
       "Demo: real issuance uses CA-generated random values. This server answers any filename with a sample value so the mechanism is visible.",
-      "On the deployed host, Deno Deploy's platform firewall returns 403 for /.well-known/pki-validation/* — same edge block as acme-challenge. See the acme-challenge entry for the same real-world note.",
+      "Some PaaS edge firewalls block /.well-known/pki-validation/* with 403 (same reason as acme-challenge); on Cloudflare Workers this demo endpoint is served directly.",
     ],
     demoKind: "demo",
     demoLabel: "Format demonstration — real issuance uses CA-generated random values",
@@ -1412,10 +1412,10 @@ export const SPECS: Spec[] = [
       "When a site misbehaves (abuse, malware), the responsible provider is often hidden behind a CDN. The file lets providers self-identify so takedowns and support can be routed correctly.",
     how: [
       "The site serves /.well-known/hosting-provider with the provider's URL or name as plain text.",
-      "This site runs on Deno Deploy, so the honest answer is https://deno.com.",
+      "This site runs on Cloudflare Workers, so the honest answer is https://cloudflare.com.",
     ],
     demoKind: "live",
-    demoLabel: "Spec-accurate live response — this site is genuinely hosted by Deno",
+    demoLabel: "Spec-accurate live response — this site is genuinely hosted by Cloudflare",
   },
   {
     slug: "mercure",

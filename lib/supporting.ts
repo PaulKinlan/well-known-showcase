@@ -56,7 +56,7 @@ export function serveSupporting(pathname: string, origin: string): Response | nu
           copyrightText: "NOASSERTION",
         }],
         comment:
-          "This project has no third-party runtime dependencies — it runs on the Deno standard library and Web Platform APIs only.",
+          "This project has no third-party runtime dependencies — it runs on Web Platform APIs only.",
       });
     }
     case "/funding.json": {

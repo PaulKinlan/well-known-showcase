@@ -14,9 +14,20 @@ import { serveSupporting } from "./supporting.ts";
 import type { DemoKeys } from "./keys.ts";
 import { EXPLAIN, WILD } from "./enrich.ts";
 
+export interface RenderOptions {
+  platformName?: string;
+  hostingProvider?: string;
+}
+
 const esc = (value: string): string => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function shell(title: string, body: string, activeSlug?: string): string {
+function shell(
+  title: string,
+  body: string,
+  activeSlug?: string,
+  opts: RenderOptions = {},
+): string {
+  const platformName = opts.platformName ?? "Cloudflare Workers";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -42,7 +53,9 @@ function shell(title: string, body: string, activeSlug?: string): string {
 </header>
 <main>${body}</main>
 <footer>
-  <p>An archive of <strong>${SPECS.length} deep-dive specs</strong> and <strong>${IANA.length} IANA-registered URIs</strong> (plus the well-known de-facto URIs the registry misses). Built by an agent, served from Deno Deploy, source on <a href="https://github.com/PaulKinlan/well-known-showcase">GitHub</a>.</p>
+  <p>An archive of <strong>${SPECS.length} deep-dive specs</strong> and <strong>${IANA.length} IANA-registered URIs</strong> (plus the well-known de-facto URIs the registry misses). Built by an agent, served from ${
+    esc(platformName)
+  }, source on <a href="https://github.com/PaulKinlan/well-known-showcase">GitHub</a>.</p>
   <p class="fineprint">Every endpoint on this site is either spec-accurate (<span class="badge badge-live">live</span>), format-valid but illustrative (<span class="badge badge-demo">demo</span>), or documented only (<span class="badge badge-ref">reference</span>). Nothing here is faked as something it isn't.</p>
 </footer>
 </body>
@@ -90,7 +103,7 @@ function uriList(spec: Spec): string {
 
 // ------------------------------------------------------------------- index
 
-export function renderIndex(origin: string): string {
+export function renderIndex(origin: string, opts: RenderOptions = {}): string {
   const byCategory = new Map<string, Spec[]>();
   for (const s of SPECS) {
     if (!byCategory.has(s.category)) byCategory.set(s.category, []);
@@ -196,6 +209,8 @@ export function renderIndex(origin: string): string {
       </div>
     </section>
   `,
+    undefined,
+    opts,
   );
 }
 
@@ -209,7 +224,12 @@ export function renderIndex(origin: string): string {
  * never work there. In-process dispatch is the same code path a real request
  * takes, without the network hop.
  */
-async function demoPanel(spec: Spec, origin: string, keys: DemoKeys): Promise<string> {
+async function demoPanel(
+  spec: Spec,
+  origin: string,
+  keys: DemoKeys,
+  opts: RenderOptions = {},
+): Promise<string> {
   if (spec.demoKind === "reference") {
     return `<div class="panel panel-ref"><p>Reference only — no endpoint is served for this spec on this host.</p></div>`;
   }
@@ -220,7 +240,13 @@ async function demoPanel(spec: Spec, origin: string, keys: DemoKeys): Promise<st
   const label = spec.demoLabel ?? LABELS[spec.demoKind].text;
 
   const target = new URL(path, origin);
-  const ctx: EndpointCtx = { origin, host: target.host, keys, specs: SPECS };
+  const ctx: EndpointCtx = {
+    origin,
+    host: target.host,
+    keys,
+    specs: SPECS,
+    hostingProvider: opts.hostingProvider,
+  };
   const req = new Request(target, {
     method: fetchOpts.method ?? "GET",
     headers: {
@@ -287,8 +313,13 @@ function b64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-export async function renderSpec(spec: Spec, origin: string, keys: DemoKeys): Promise<string> {
-  const demo = await demoPanel(spec, origin, keys);
+export async function renderSpec(
+  spec: Spec,
+  origin: string,
+  keys: DemoKeys,
+  opts: RenderOptions = {},
+): Promise<string> {
+  const demo = await demoPanel(spec, origin, keys, opts);
   const uris = Array.isArray(spec.uri) ? spec.uri : [spec.uri];
   return shell(
     `${spec.name} — ${spec.standard}`,
@@ -334,10 +365,11 @@ export async function renderSpec(spec: Spec, origin: string, keys: DemoKeys): Pr
     </article>
   `,
     spec.slug,
+    opts,
   );
 }
 
-export function renderSpecsIndex(): string {
+export function renderSpecsIndex(opts: RenderOptions = {}): string {
   return shell(
     "Explorers",
     `
@@ -355,15 +387,21 @@ export function renderSpecsIndex(): string {
     }
     </div>
   `,
+    "specs",
+    opts,
   );
 }
 
 // ------------------------------------------------------------ reference page
 
-export function renderRegistryEntry(suffix: string, _origin: string): string {
+export function renderRegistryEntry(
+  suffix: string,
+  _origin: string,
+  opts: RenderOptions = {},
+): string {
   const entry = IANA.find((e) => e.suffix === suffix) ??
     DEFACTO.find((e) => e.suffix === suffix);
-  if (!entry) return renderNotFound(suffix);
+  if (!entry) return renderNotFound(suffix, opts);
   const deep = entry.deepDive ? SPECS.find((s) => s.slug === entry.deepDive) : undefined;
   const explain = EXPLAIN[entry.suffix] ?? entry.summary;
   const wild = WILD[entry.suffix];
@@ -427,6 +465,8 @@ export function renderRegistryEntry(suffix: string, _origin: string): string {
     }
     </article>
   `,
+    `registry/${entry.suffix}`,
+    opts,
   );
 }
 
@@ -454,7 +494,7 @@ function wildSection(spec: Spec): string {
 
 // ------------------------------------------------------------------- 404
 
-export function renderNotFound(what: string): string {
+export function renderNotFound(what: string, opts: RenderOptions = {}): string {
   return shell(
     "Not found",
     `
@@ -463,5 +503,7 @@ export function renderNotFound(what: string): string {
       <p class="lede">Not every path is a well-known path. <a href="/">Back to the archive.</a></p>
     </section>
   `,
+    "not-found",
+    opts,
   );
 }

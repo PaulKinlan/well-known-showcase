@@ -39,6 +39,9 @@ export async function createDemoKeys(): Promise<DemoKeys> {
     "verify",
   ]) as CryptoKeyPair;
   const exported = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
+  if (exported instanceof ArrayBuffer) {
+    throw new Error("Expected JWK export for Ed25519 public key");
+  }
   const publicJwk = {
     kty: exported.kty,
     crv: exported.crv,

@@ -6,3 +6,10 @@
 
 # Local runtime
 *.log
+
+# Node & Cloudflare Workers
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*

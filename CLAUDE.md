@@ -1,6 +1,7 @@
 # CLAUDE.md — well-known-showcase operator manual
 
-This is a Deno Deploy server that is simultaneously:
+This is a Cloudflare Workers server (with a local Deno adapter in `server.ts`) that is
+simultaneously:
 
 1. an **archive** of every known RFC 8615 `/.well-known/` URI, and
 2. a **live host** that actually serves most of those endpoints.
@@ -9,14 +10,18 @@ This is a Deno Deploy server that is simultaneously:
 
 | Path                   | Role                                                                                                                                                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server.ts`            | Entrypoint. Routes `/`, `/specs/*`, `/registry/*`, `/.well-known/*`, supporting resources (`/nodeinfo/2.1`, `/sbom.json`, `/funding.json`, `/demo/*`). Binds `PORT`/`HOST` (defaults 8787 / 0.0.0.0).                                  |
+| `src/worker.ts`        | Cloudflare Workers entrypoint (`wrangler.jsonc`). Wires `ASSETS` static assets, `ACCOUNT_KV` Workers KV, and lazy isolate-scoped Ed25519 keys into `lib/app.ts`.                                                                       |
+| `lib/app.ts`           | Runtime-agnostic Web Standard router for `/`, `/specs/*`, `/registry/*`, `/.well-known/*`, `/account/password`, `/public/*`, and supporting resources.                                                                                 |
+| `server.ts`            | Local Deno adapter over `lib/app.ts`. Binds `PORT`/`HOST` (defaults 8787 / 0.0.0.0).                                                                                                                                                   |
 | `lib/registry.ts`      | The 63 deep-dive specs. Each has: slug, uri(s), standard + URL, registrar + IANA status, category, summary, what, threat, how (bullets), notes (honesty), demoKind (`live`/`demo`/`reference`), demoPath/demoFetch for the demo panel. |
 | `lib/iana.ts`          | The full IANA Well-Known URIs registry (101 entries + 16 de-facto, fetched 2026-08-05) + de-facto URIs. One row per suffix: standard, status, controller, date, one-line summary, optional deepDive slug.                              |
-| `lib/endpoints.ts`     | 45 handlers registered in `ENDPOINTS`, keyed by the IANA suffix (longest-match dispatch, so `matrix/client` wins over `matrix`). `serveWellKnown()` dispatches.                                                                        |
-| `lib/html.ts`          | Server-rendered HTML. The demo panel on each explainer page **dispatches the real endpoint in-process** through the real routing layer (no network self-fetch — Deno's edge 508s that) and pretty-prints it.                           |
-| `lib/keys.ts`          | One Ed25519 keypair at boot; `signJwt()` for the did-configuration JWT.                                                                                                                                                                |
-| `public/styles.css`    | Single stylesheet, light + dark, warm off-white + indigo.                                                                                                                                                                              |
-| `tests/server_test.ts` | Spawns a real server, asserts statuses, content types, honesty invariants.                                                                                                                                                             |
+| `lib/endpoints.ts`     | 62 handlers registered in `ENDPOINTS`, keyed by the IANA suffix (longest-match dispatch, so `matrix/client` wins over `matrix`). `serveWellKnown()` dispatches.                                                                        |
+| `lib/account.ts`       | Demo account for `/.well-known/change-password`, storing salted SHA-256 hashes in Cloudflare Workers KV (`ACCOUNT_KV`) via `AccountStore`.                                                                                             |
+| `lib/html.ts`          | Server-rendered HTML. The demo panel on each explainer page **dispatches the real endpoint in-process** through the real routing layer (no network self-fetch) and pretty-prints it.                                                   |
+| `lib/keys.ts`          | One Ed25519 keypair per isolate; `signJwt()` for the did-configuration JWT.                                                                                                                                                            |
+| `public/styles.css`    | Single stylesheet, light + dark, warm off-white + indigo (served via Workers Static Assets).                                                                                                                                           |
+| `tests/worker.test.ts` | Comprehensive Vitest + `@cloudflare/vitest-pool-workers` suite inside `workerd` covering all 62 endpoints, 63 spec pages, Ed25519 JWT verification, static assets, and Workers KV account flow.                                        |
+| `tests/server_test.ts` | Deno e2e smoke tests (spawns `server.ts` on 8799).                                                                                                                                                                                     |
 
 ## The three labels (non-negotiable)
 
@@ -51,15 +56,14 @@ behind it.
 
 ## Tasks
 
-- `deno task serve` — local dev on 8787
-- `deno task test` — e2e smoke tests (spawns a server on 8799)
-- `deno task gate` — fmt --check && lint && check && test (run before every commit)
+- `npm run dev` — local Cloudflare Workers dev via Wrangler
+- `npm run types` — regenerate `worker-configuration.d.ts` from `wrangler.jsonc`
+- `npm run gate` — `tsc --noEmit` + full Vitest Workers test suite (run before every commit)
+- `npm run deploy` — deploy to Cloudflare Workers (`well-known-showcase`)
+- `deno task gate` — Deno fmt/lint/check/test for the local Deno adapter (`server.ts`)
 
 ## Deploy
 
-Push-to-`main` deploys via Deno's native GitHub integration (attached by Paul 2026-08-05), which
-replaces the earlier Actions pipeline — that workflow is disabled
-(`.github/workflows/deploy.yml.disabled`) so two deploy mechanisms don't shadow each other. If the
-integration is ever detached, re-enable the workflow: it runs the `deno deploy` CLI with the
-`DENO_DEPLOY_TOKEN` repo secret (org `paulkinlan-ea`, app `well-known-showcase`). Don't mix ad-hoc
-`deno deploy` CLI deploys into production from here (the integration owns the app).
+Deploys to Cloudflare Workers via `wrangler deploy` (`wrangler.jsonc`, Worker `well-known-showcase`,
+KV namespace `well-known-showcase-kv` bound as `ACCOUNT_KV`, static assets `./public` bound as
+`ASSETS`).

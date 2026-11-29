@@ -20,9 +20,10 @@
   fetch date (2026-08-05); refresh it when the registry changes.
 - **Deep-dive pages must explain the threat**, not just the format: what breaks without the
   well-known URI, and how the mechanism fixes it.
-- **Run `deno task gate` before committing** (fmt + lint + check + test). Extend
-  `tests/server_test.ts` whenever you add an endpoint: status, content type, and the honesty
-  invariant (e.g. LNURL callback must error honestly, unknown accounts 404).
+- **Run `npm run gate` before committing** (and `deno task gate` if modifying shared/Deno code).
+  Extend `tests/worker.test.ts` (and `tests/server_test.ts`) whenever you add an endpoint: status,
+  content type, and the honesty invariant (e.g. LNURL callback must error honestly, unknown accounts
+  404).
 - **Public writing** — follow the anti-slop rules: concrete counts, routes, standards and
   mechanisms; no inflated significance, no marketing fog.
 - Use one writer per worktree; push to `main` only via gate-clean commits.
@@ -32,15 +33,12 @@
 1. Add the deep-dive entry to `lib/registry.ts` (slug, uri, standard + URL, category, summary, what,
    threat, how, demoKind, notes).
 2. If it gets a live endpoint, add the handler to `lib/endpoints.ts` and register it in `ENDPOINTS`;
-   add a smoke test.
+   add a test in `tests/worker.test.ts`.
 3. If it's IANA-registered, add the row to `lib/iana.ts` (with `deepDive` slug).
-4. `deno task gate`, commit, push — the GitHub-integration deploy picks it up.
+4. `npm run gate` (and `deno task gate`), commit, deploy via `npm run deploy`.
 
 ## Deploy
 
-Production deploys happen on pushes to `main` via Deno's native GitHub integration (attached by Paul
-2026-08-05). The earlier Actions pipeline is disabled (`.github/workflows/deploy.yml.disabled`) so
-two deploy mechanisms don't shadow each other (last deploy wins). If the integration is ever
-detached, re-enable the workflow — it runs the `deno deploy` CLI with the `DENO_DEPLOY_TOKEN` repo
-secret (org `paulkinlan-ea`, app `well-known-showcase`). Never `deno deploy` CLI against production
-from here (bootstrap deploys are one-off; CI owns the app).
+Production deploys to Cloudflare Workers via `wrangler deploy` (`wrangler.jsonc`, Worker
+`well-known-showcase`, KV namespace `well-known-showcase-kv` bound as `ACCOUNT_KV`, static assets
+`./public` bound as `ASSETS`). Run `npm run types` after any binding change in `wrangler.jsonc`.
