@@ -4,7 +4,7 @@ An archive of **RFC 8615 `/.well-known/` URIs** — what each specification defi
 addresses, and how it works — served live on **Cloudflare Workers**. Point `curl` at any served
 endpoint and you get the real response directly from the host.
 
-Live at **https://well-known-showcase.kinlan-test.workers.dev**
+Live at **https://well-known.page**
 
 ## Overview
 
@@ -59,10 +59,10 @@ endpoints whose hostnames adapt dynamically to the incoming request origin:
 Try it against the live deployment:
 
 ```sh
-curl -i https://well-known-showcase.kinlan-test.workers.dev/.well-known/security.txt
-curl -s https://well-known-showcase.kinlan-test.workers.dev/.well-known/jwks.json
-curl -s https://well-known-showcase.kinlan-test.workers.dev/.well-known/hosting-provider
-curl -s "https://well-known-showcase.kinlan-test.workers.dev/.well-known/webfinger?resource=acct:demo@well-known-showcase.kinlan-test.workers.dev"
+curl -i https://well-known.page/.well-known/security.txt
+curl -s https://well-known.page/.well-known/jwks.json
+curl -s https://well-known.page/.well-known/hosting-provider
+curl -s "https://well-known.page/.well-known/webfinger?resource=acct:demo@well-known.page"
 ```
 
 ## Architecture
